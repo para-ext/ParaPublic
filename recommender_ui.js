@@ -1,0 +1,435 @@
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),E=window.ParanoizeRecommender,P=window.ParanoizeRecommenderPreview;
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=x=>JSON.parse(JSON.stringify(x));
+const round=x=>Math.round(x*1000)/1000||0;
+const fmt=x=>round(x)>0?'+'+round(x):String(round(x)),color=x=>round(x)>0?'recPos':round(x)<0?'recNeg':'recNeutral';
+const element=x=>({Water:'Yellow',Fire:'Purple',Earth:'Green'}[x]||x||'Unknown');
+const idgen=()=> 'custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
+const C=E.buildCatalog(window.ParanoizeEmbedded.gameData,window.ParanoizeEncyclopediaData,window.ParanoizeEncyclopediaSections,window.ParanoizeLocalization);
+const all=Object.values(C).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)),playable=all.filter(x=>x.visible&&!x.boss);
+let state,dirty=false,busy=false,validating=false,mutation=0,limit=30,tagChar='',picker=null,importKind='',formations=[];
+let swapCache=null,lastSwap=null;
+const err=x=>{$('recError').hidden=!x;$('recError').textContent=x||'';};
+const status=x=>$('recSaveStatus').textContent=x;
+async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
+function changed(){dirty=true;mutation++;status('Unsaved changes');}
+async function save(){
+ if(busy||validating||!state)return;
+ busy=true;$('recSave').disabled=true;const before=mutation;status('Saving…');err('');
+ try{const next=await api('/api/recommender',state);state.revision=next.revision;dirty=mutation!==before;status(dirty?'Unsaved changes':'Saved locally · revision '+next.revision);}
+ catch(e){err(e.message);status('Not saved');}
+ finally{busy=false;$('recSave').disabled=false;}
+}
+const tagName=id=>state.tags.find(t=>t.id===id)?.name||id;
+const pic=id=>{const src=window.ParanoizeArt?.icons?.Character?.[window.ParanoizeEncyclopediaSections?.bossPortraits?.[id]||id];return src?'<img class="recIcon" src="'+esc(src)+'" alt="">':'<span class="recIcon"></span>';};
+const name=id=>C[id]?.name||id;
+const opts=(items,sel)=>items.map(([v,n])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(n)+'</option>').join('');
+const tagOptions=sel=>opts(state.tags.map(t=>[t.id,t.name]),sel);
+function chipHTML(id){const o=state.overrides[id]||{};return [...E.tagsFor(C[id],state)].map(t=>{const meta=state.tags.find(x=>x.id===t);return '<span class="recChip '+(meta.kind==='role'?'role ':meta.kind==='investment'?'investment ':'')+((o.add||[]).includes(t)?'manual':'')+'">'+esc(meta.name)+'</span>';}).join('')||'<span class="recMuted">No assigned tags</span>';}
+// Native anchors preserve the recommendation context and work with keyboard,
+// mouse, modifier click and browser open-in-new-tab actions.
+function characterLink(id,detail=false){
+ const c=C[id];
+ return '<a class="recCharacterLink" data-preview-character="'+esc(id)+'" href="'+esc(P.encyclopediaUrl(id))+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(name(id))+' — open encyclopedia in a new tab">'+pic(id)+'<div class="recIdentity"><strong>'+esc(name(id))+'</strong><small>'+esc(c?.rarity||'')+' · '+esc(element(c?.element))+'</small></div></a>';
+}
+let tip=null,tipOwner=null,tipTimer=null;
+function hidePreview(){
+ clearTimeout(tipTimer);tipTimer=null;
+ if(tipOwner)tipOwner.removeAttribute('aria-describedby');
+ tipOwner=null;if(tip)tip.hidden=true;
+}
+function delayHidePreview(){
+ clearTimeout(tipTimer);
+ tipTimer=setTimeout(hidePreview,250);
+}
+function placePreview(){
+ if(!tipOwner||!tip||tip.hidden)return;
+ const r=tipOwner.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,gap=10,pad=8;
+ const vw=document.documentElement.clientWidth||innerWidth,vh=document.documentElement.clientHeight||innerHeight;
+ let left,top;
+ if(r.right+gap+w<=vw-pad){left=r.right+gap;top=r.top;}
+ else if(r.left-gap-w>=pad){left=r.left-gap-w;top=r.top;}
+ else{left=r.left;top=r.bottom+gap+h<=vh-pad?r.bottom+gap:r.top-h-gap;}
+ tip.style.left=Math.max(pad,Math.min(vw-w-pad,left))+'px';
+ tip.style.top=Math.max(pad,Math.min(vh-h-pad,top))+'px';
+}
+function showPreview(owner){
+ if(!owner?.isConnected)return;
+ clearTimeout(tipTimer);
+ if(tipOwner===owner&&tip&&!tip.hidden)return;
+ if(!tip){
+  tip=document.createElement('div');tip.id='recCharacterPreview';tip.className='recCharacterPreview';tip.setAttribute('role','tooltip');tip.hidden=true;
+  document.querySelector('.recPage').append(tip);
+  tip.addEventListener('pointerenter',()=>clearTimeout(tipTimer));
+  tip.addEventListener('pointerleave',e=>{if(!tipOwner?.contains(e.relatedTarget))delayHidePreview();});
+ }
+ if(tipOwner)tipOwner.removeAttribute('aria-describedby');
+ tipOwner=owner;
+ tip.innerHTML=P.markup(owner.dataset.previewCharacter,window.ParanoizeEmbedded.gameData,window.ParanoizeEncyclopediaData,window.ParanoizeSkillIntelligence,window.ParanoizeLocalization,window.ParanoizeArt,window.ParanoizeEncyclopediaSections);
+ owner.setAttribute('aria-describedby',tip.id);tip.hidden=false;tip.scrollTop=0;placePreview();
+}
+function bindPreviews(){
+ const selector='[data-preview-character]';
+ const page=document.querySelector('.recPage');
+ page.addEventListener('pointerover',e=>{const owner=e.target.closest?.(selector);if(owner&&e.pointerType!=='touch')showPreview(owner);});
+ page.addEventListener('pointerout',e=>{const owner=e.target.closest?.(selector);if(owner&&owner===tipOwner&&!owner.contains(e.relatedTarget)&&!tip?.contains(e.relatedTarget))delayHidePreview();});
+ page.addEventListener('focusin',e=>{const owner=e.target.closest?.(selector);if(owner)showPreview(owner);});
+ page.addEventListener('focusout',e=>{const owner=e.target.closest?.(selector);if(owner&&owner===tipOwner&&!owner.contains(e.relatedTarget)&&!tip?.contains(e.relatedTarget))delayHidePreview();});
+ page.addEventListener('click',e=>{if(e.target.closest?.(selector))hidePreview();});
+ window.addEventListener('resize',placePreview);
+ document.addEventListener('scroll',e=>{if(tipOwner&&!tip?.contains(e.target))hidePreview();},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePreview();});
+}
+function renderSlots(){
+ hidePreview();
+ for(const [key,el] of [['squad','recSquad'],['opponents','recOpponents']]){
+  $(el).innerHTML=state[key].map((id,i)=>id?'<div class="recSlot filled">'+characterLink(id)+'<button class="recRemove" data-remove="'+key+':'+i+'" aria-label="Remove '+esc(name(id))+'">×</button></div>':'<div class="recSlot"><button class="recEmpty" data-slot="'+key+':'+i+'">+ Add character</button></div>').join('');
+ }
+ $('recEnemyCount').textContent='('+state.opponents.filter(Boolean).length+'/6)';
+ const n=E.teamScore(state,C);$('recTeamScore').innerHTML=(state.squad.every(Boolean)?'Current full-lineup score: ':'Current context score (pair potential): ')+'<strong class="'+color(n.score)+'">'+fmt(n.score)+'</strong> · '+n.hits.length+' interaction'+(n.hits.length===1?'':'s');
+ $('recUnique').checked=state.includeUnique;
+ $('recArchetype').value=state.strategy?.archetype||'balanced';
+ const ready=state.squad.filter(Boolean).length>=3,p=E.strategyOf(state);
+ const baseProfiles=['stun','balanced','poison','sleep'],active=baseProfiles.filter(k=>n.axis[k]>0);
+ $('recArchetypeStatus').textContent=!ready?'Uncommitted — choose at least 3 characters. Pairwise synergy remains active.':'Active blend: '+active.map(archetypeLabel).join(' + ')+(n.suppressed?' · '+archetypeLabel(n.suppressed)+' suppressed: Sleep and Poison conflict':'')+(n.statusPolicy==='sleep'?' · Preserve sleeping targets':'')+(n.autoContext?.poisonUtility?' · Poison is secondary Endure coverage':'');
+ $('recPoisonConflict').textContent=n.poisonConflict?'Sleep / Dream Hunt excluded by lineup Poison pressure · '+round(n.poisonPressure)+' / '+round(p.sleepConflictThresholdPercent/100)+' quality. Use Show Sleep-conflicting candidates to inspect alternatives.':'Lineup widespread Poison pressure: '+round(n.poisonPressure)+(p.sleepConflictThresholdPercent?' / '+round(p.sleepConflictThresholdPercent/100)+' (Sleep exclusion threshold)':' · Sleep exclusion disabled');
+ $('recPoisonConflict').className=n.poisonConflict?'hint recNeg':'hint';
+ $('recBlendControls').innerHTML=p.archetype==='auto'?'<div class="recBlendFields"><label>Archetype mode<select data-blend="blendMode">'+opts([['auto','Auto blend (compatible profiles)'],['single','Single inferred archetype'],['manual','Manual blend']],p.blendMode)+'</select></label>'+(p.blendMode==='auto'?'<label>Blend cutoff (% of strongest eligible fit)<input data-blend="blendThreshold" type="number" min="0" max="100" value="'+p.blendThreshold+'"></label>':p.blendMode==='manual'?baseProfiles.map(k=>'<label>'+esc(archetypeLabel(k))+' %<input data-blend-weight="'+k+'" type="number" min="0" max="100" value="'+p.blendWeights[k]+'"></label>').join(''):'')+'</div>':'<p class="hint">Explicit archetype selected. Applied from three characters onward.</p>';
+ $('recProfileFits').innerHTML='<p class="hint">Archetype fit is evidence, not win probability. The active weights are independent; a matching rule is evaluated once at the strongest eligible weight.</p><div class="recFitsGrid">'+n.profileRows.map(r=>'<div class="recFit '+(r.weight?'recFitActive':'')+'"><header><strong>'+esc(archetypeLabel(r.id))+'</strong><span>'+(!ready?'Provisional':r.weight?'Active '+Math.round(r.weight*100)+'%':r.eligible?'Not blended':'Potential')+'</span></header><div class="recCoverageTrack"><span style="width:'+r.fit+'%"></span></div><small>Fit '+round(r.fit)+'/100 · '+esc(r.evidence)+'</small></div>').join('')+'</div>';
+ $('recCoverage').innerHTML=(n.coverage||[]).filter(o=>o.active||$('recShowInactive').checked).map(o=>'<div class="recCoverageItem '+(o.active?'':'inactive')+'"><header><strong>'+esc(o.name)+'</strong><span class="'+(!o.active?'recMuted':o.amount>=o.target?'recPos':'recNeutral')+'">'+(!o.active?esc(o.inactiveReason||'Inactive'):o.amount>=o.target?(o.tailPercent?'Covered · more still useful':'Covered'):o.amount>0?'Partial':'Missing')+'</span></header><div class="recCoverageTrack"><span style="width:'+Math.min(100,100*o.amount/o.target)+'%"></span></div><small>'+round(o.amount)+' / '+round(o.target)+' '+(o.metric==='quality'?'quality':'providers')+' · '+fmt(o.points)+' points'+(o.demandTag?' · target scales with '+esc(tagName(o.demandTag))+' × '+round(o.demandFactor):'')+(o.tailPercent?' · '+o.tailPercent+'% repeat retention':'')+(o.active&&o.strength!==1?' · blend ×'+round(o.strength):'')+'</small></div>').join('')||'<p class="hint">No objectives active at this stage.</p>';
+}
+function swapLinkHit(h,sign){
+ const shared=h.direction==='shared',from=h.direction==='ally_to_candidate'?h.other:h.candidate,to=h.direction==='ally_to_candidate'?h.candidate:h.other;
+ const contribution=sign*h.weight;
+ return '<div class="recHit"><span><strong>'+esc(h.label)+'</strong><span class="recMuted recPair">'+esc(name(from))+' ['+esc(tagName(h.a))+'] '+(shared?'↔':'→')+' '+esc(name(to))+' ['+esc(tagName(h.b))+']</span></span><strong class="'+color(contribution)+'">'+fmt(contribution)+'</strong></div>';
+}
+function swapCard(r,prevOpen){
+ const c=C[r.id],key=r.slot+':'+r.id;
+ const part=(label,n)=>'<span class="recDirection">'+esc(label)+' <strong class="'+color(n)+'">'+fmt(n)+'</strong></span>';
+ const parts=[['Outgoing links',r.lost],['Incoming links',r.gained],['Retained links',r.retained],['Coverage',r.components.coverage],['Counter',r.components.counter],['Individual',r.components.individual],['Color',r.components.diversity],['Sleep conflict',r.components.conflict]];
+ const profiles=axis=>Object.keys(axis).filter(k=>axis[k]>0).map(k=>archetypeLabel(k)+' '+Math.round(axis[k]*100)+'%').join(' + ')||'Uncommitted';
+ const beforeProfile=profiles(r.beforeAxis),afterProfile=profiles(r.afterAxis);
+ const rules=r.ruleChanges.map(x=>'<div class="recHit"><span><strong>'+esc(x.label)+'</strong><span class="recMuted recPair">'+fmt(x.before)+' → '+fmt(x.after)+(x.scope==='coverage'&&x.afterDetail?' · '+(x.afterDetail.active?'active':'inactive')+' · '+round(x.afterDetail.amount)+'/'+round(x.afterDetail.target):'')+'</span></span><strong class="'+color(x.delta)+'">'+fmt(x.delta)+'</strong></div>').join('');
+ return '<article class="recResult recSwapResult'+(r.incompatible?' recConflict':'')+'" data-swap-result="'+esc(key)+'" data-character="'+esc(r.id)+'"><div class="recSwapPair"><div class="recSwapMember"><small class="recMuted">Remove · slot '+(r.slot+1)+'</small>'+characterLink(r.outgoing)+'</div><span class="recSwapArrow" aria-hidden="true">→</span><div class="recSwapMember"><small class="recMuted">Add</small>'+characterLink(r.id,true)+'</div><div class="recSwapAction"><strong class="recScore recPos">'+fmt(r.delta)+'</strong><small>'+fmt(r.beforeScore)+' → '+fmt(r.afterScore)+'</small><button class="primary" type="button" data-swap="'+esc(key)+'">Swap</button></div></div>'+
+ (r.incompatible?'<p class="recNeg hint">Research only — would create a new Sleep/Poison conflict.</p>':'')+
+ '<div class="recDirections">'+parts.filter(([label,n])=>Math.abs(n)>E.SWAP_EPSILON||['Outgoing links','Incoming links','Retained links'].includes(label)).map(([label,n])=>part(label,n)).join('')+'</div><div class="recChips">'+chipHTML(c.id)+'</div>'+
+ (beforeProfile!==afterProfile?'<p class="hint recSwapProfiles">Archetype: '+esc(beforeProfile)+' → '+esc(afterProfile)+'</p>':'')+
+ '<details data-explain="'+esc(key)+'" '+(prevOpen.has(key)?'open':'')+'><summary>Why this swap? · '+fmt(r.delta)+' net squad score</summary>'+
+ '<h4>Removed teammate links (net '+fmt(r.lost)+')</h4>'+(r.oldLinks.map(h=>swapLinkHit(h,-1)).join('')||'<p class="hint">No outgoing teammate interactions.</p>')+
+ '<h4>New teammate links (net '+fmt(r.gained)+')</h4>'+(r.newLinks.map(h=>swapLinkHit(h,1)).join('')||'<p class="hint">No incoming teammate interactions.</p>')+
+ '<p class="hint">Retained teammate links: '+fmt(r.retained)+' after recalculating diminishing returns, conditions and archetype weights. Removing a negative link is a gain.</p><h4>Net preference and coverage changes</h4>'+
+ (rules||'<p class="hint">No rule-total changes.</p>')+'</details></article>';
+}
+function rankFull(filter,prevOpen){
+ const selector=$('recSwapSlot'),prior=selector.value;
+ selector.innerHTML=opts([['','Any of the six slots'],...state.squad.map((id,i)=>[String(i),'Slot '+(i+1)+' — '+name(id)])],/^[0-5]$/.test(prior)?prior:'');
+ selector.value=/^[0-5]$/.test(prior)?prior:'';
+ if(selector.value!=='')filter.slot=Number(selector.value);
+ const key=JSON.stringify([mutation,filter]);
+ if(swapCache?.key!==key)swapCache={key,result:E.rankSwaps(C,state,filter)};
+ const result=swapCache.result,rows=result.rows,latest=lastSwap&&state.squad.every((id,i)=>id===lastSwap.after[i]);
+ if(!latest)lastSwap=null;
+ $('recSwapStatus').textContent=latest?'Last swap: '+name(lastSwap.outgoing)+' → '+name(lastSwap.incoming)+' ('+fmt(lastSwap.delta)+' at time of swap)':'Each swap replaces one slot in this research lineup. Original saved formations remain unchanged.';
+ $('recUndoSwap').hidden=!latest;
+ $('recSummary').textContent='Compare full six-character scores. All teammate directions, repeat limits, coverage, counters and archetype changes are recalculated. '+(rows.length?'Best swap: '+name(rows[0].outgoing)+' → '+name(rows[0].id)+' ('+fmt(rows[0].delta)+').':'');
+ $('recResultCount').textContent=rows.length+' improving swap'+(rows.length===1?'':'s')+' · '+result.evaluated+' tested';
+ const constrained=filter.search||filter.element||filter.tag||filter.rarities.length!==3||filter.investment.some(Boolean)||filter.slot!=null;
+ $('recRank').innerHTML=rows.slice(0,limit).map(r=>swapCard(r,prevOpen)).join('')||'<div class="recEmptyNotice"><strong>'+(!result.evaluated?'No eligible replacements.':'No improving single-character swap found.')+'</strong><p class="hint">'+(constrained?'Clear filters or select any slot to check the entire eligible roster.':'This lineup cannot be improved by one permitted replacement under the current rules. Multi-character changes are not searched.')+(result.blockedPositive?' '+result.blockedPositive+' positive-scoring conflict swap'+(result.blockedPositive===1?' was':'s were')+' excluded.':'')+'</p></div>';
+ $('recMore').hidden=rows.length<=limit;
+}
+function rank(){
+ hidePreview();
+ const prevOpen=new Set([...$('recRank').querySelectorAll('details[open]')].map(x=>x.dataset.explain));
+ const rarities=[...document.querySelectorAll('.recRarity input:checked')].map(x=>x.value);
+ const filter={search:$('recSearch').value.trim(),rarities,element:$('recElement').value,tag:$('recTagFilter').value,investment:E.investmentGroups.map((g,i)=>$('recInvestmentFilter'+i).value),includeConflicts:$('recShowConflicts').checked};
+ const full=state.squad.length===6&&state.squad.every(Boolean);
+ $('recResultsTitle').textContent=full?'Swap recommendations':'Recommendations';
+ $('recSwapControls').hidden=!full;
+ if(full){rankFull(filter,prevOpen);return;}
+ swapCache=null;lastSwap=null;$('recSwapSlot').value='';$('recUndoSwap').hidden=true;
+ const rows=E.rank(C,state,filter);
+ const hasContext=state.squad.some(Boolean)||state.opponents.some(Boolean),hasIndividual=state.rules.some(r=>r.enabled&&r.weight&&r.scope==='individual');
+ $('recSummary').textContent=!hasContext?(hasIndividual?'Individual preferences apply now. Add a teammate to compare synergy.':'Add a character to begin comparing synergy. Coverage and individual priorities can apply as the lineup develops.'):'Marginal score includes both teammate directions, opponent counters, individual preferences, missing squad coverage and color diversity.';
+ $('recResultCount').textContent=rows.length+' candidates';
+ const scorePart=(label,score,cls)=>'<span class="recDirection '+cls+'">'+label+' <strong class="'+color(score)+'">'+fmt(score)+'</strong></span>';
+ $('recRank').innerHTML=rows.slice(0,limit).map(r=>{
+  const c=C[r.id],hits=r.hits.map(h=>{
+   if(h.direction==='conflict')return '<div class="recHit"><span><strong>'+esc(h.label)+'</strong><span class="recMuted recPair">Poison pressure '+round(h.pressure)+' · excluded by default; visible for research only</span></span><strong class="recNeg">'+fmt(h.weight)+'</strong></div>';
+   if(h.direction==='diversity')return '<div class="recHit"><span><strong>'+esc(h.label)+'</strong><span class="recHitDirection">Color diversity</span><span class="recMuted recPair">Adds '+esc(element(h.element))+' to the lineup · flat bonus</span></span><strong class="'+color(h.weight)+'">'+fmt(h.weight)+'</strong></div>';
+   if(h.direction==='coverage')return '<div class="recHit"><span><strong>'+esc(h.label)+'</strong><span class="recHitDirection">Squad coverage</span><span class="recMuted recPair">'+round(h.before)+' → '+round(h.after)+' / '+round(h.target)+' '+(h.metric==='quality'?'quality':'providers')+(h.archetypeFactor!==1?' · blend ×'+round(h.archetypeFactor):'')+(h.tailPercent?' · repeat retention '+h.tailPercent+'%':'')+'</span></span><strong class="'+color(h.weight)+'">'+fmt(h.weight)+'</strong></div>';
+   const heading=({candidate_to_ally:'Candidate → lineup',ally_to_candidate:'Lineup → candidate',shared:'Shared pairing',candidate_to_enemy:'Candidate vs opponent',individual:'Individual preference'})[h.direction];
+   const from=h.direction==='ally_to_candidate'?h.other:c.id,to=h.direction==='ally_to_candidate'?c.id:h.other;
+   const relation=h.direction==='individual'?esc(name(c.id))+' ['+esc(tagName(h.a))+']':esc(name(from))+' ['+esc(tagName(h.a))+'] '+(h.direction==='shared'?'↔':'→')+' '+esc(name(to))+' ['+esc(tagName(h.b))+']';
+   const factors=(h.qualityFactor!==1||h.stageFactor!==1||h.archetypeFactor!==1)?'<span class="recMuted recPair">Rule '+fmt(h.ruleWeight)+' · skill quality ×'+round(h.qualityFactor)+' · stage ×'+round(h.stageFactor)+' · blend ×'+round(h.archetypeFactor)+'</span>':'';
+   const discount=h.repeatMode!=='off'?'<span class="recMuted recPair">Base '+fmt(h.baseWeight)+' · '+h.repeatBefore+' prior, '+h.repeatCount+' new match'+(h.repeatCount===1?'':'es')+' · '+round(h.repeatFactor*100)+'% effective per new match</span>':'';
+   return '<div class="recHit"><span><strong>'+esc(h.label)+'</strong><span class="recHitDirection">'+esc(heading)+'</span><span class="recMuted recPair">'+relation+'</span>'+factors+discount+'</span><strong class="'+color(h.weight)+'">'+fmt(h.weight)+'</strong></div>';
+  }).join('');
+  const directions=scorePart('Candidate → lineup',r.toLineup,'recToLineup')+scorePart('Lineup → candidate',r.toCandidate,'recToCandidate')+(r.hits.some(h=>h.direction==='shared')?scorePart('Shared',r.shared,'recShared'):'')+(state.opponents.some(Boolean)?scorePart('Counter',r.counter,'recCounter'):'')+(hasIndividual?scorePart('Individual',r.individual,'recIndividual'):'')+((state.objectives||[]).length?scorePart('Coverage',r.objective,'recCoverageScore'):'')+(state.strategy.colorDiversityWeight?scorePart('Color diversity',r.diversity,'recDiversity'):'')+(r.incompatible?scorePart('Sleep conflict',r.conflict,'recNeg'):'');
+  return '<article class="recResult'+(r.incompatible?' recConflict':'')+'" data-character="'+esc(c.id)+'"><div class="recResultTop">'+characterLink(c.id,true)+'<div class="recScore '+color(r.score)+'">'+fmt(r.score)+'</div><button data-inspect="'+esc(c.id)+'">Tags</button><button class="primary" data-add="'+esc(c.id)+'" '+(full?'disabled':'')+'>+ Add</button></div><div class="recDirections">'+directions+'</div><div class="recChips">'+chipHTML(c.id)+'</div><details data-explain="'+esc(c.id)+'" '+(prevOpen.has(c.id)?'open':'')+'><summary>Why this score? '+r.hits.length+' interactions · ally '+fmt(r.ally)+' · counter '+fmt(r.counter)+(r.objective?' · coverage '+fmt(r.objective):'')+(r.diversity?' · color '+fmt(r.diversity):'')+(hasIndividual?' · individual '+fmt(r.individual):'')+'</summary>'+(hits||'<p class="recMuted">No enabled preferences match this context.</p>')+'</details></article>';
+ }).join('')||'<p class="recEmptyNotice">No candidates match the selected filters.</p>';
+ $('recMore').hidden=rows.length<=limit;
+}
+function renderFilter(){
+ const prev=$('recTagFilter').value;$('recTagFilter').innerHTML=opts([['','All tags'],...state.tags.map(t=>[t.id,t.name])],state.tags.some(t=>t.id===prev)?prev:'');
+ E.investmentGroups.forEach((g,i)=>{const el=$('recInvestmentFilter'+i),v=el.value;el.innerHTML=opts([['','Any'],['unknown','Unclassified'],...g.ids.map(id=>[id,tagName(id)])],g.ids.includes(v)||v==='unknown'?v:'');});
+}
+const repeatOptions=[['off','None — full weight each match'],['rule','Across lineup — repeat rule'],['recipient','Per recipient — repeat support'],['payoff','Per distinct recipient — diminishing payoff']];
+function repeatPreview(r){
+ if((r.repeatMode||'off')==='off')return 'All matches: '+fmt(r.weight)+' each';
+ const retain=(r.repeatPercent??50)/100;
+ return (r.repeatMode==='payoff'?'Distinct recipients (strongest first): ':'1st → 4th: ')+[0,1,2,3].map(i=>fmt(r.weight*Math.pow(retain,i))).join(' / ')+(r.repeatMode==='recipient'&&r.scope==='ally'&&r.a===r.b?' · symmetric pair uses rule-wide counting':'');
+}
+const archetypeLabel=a=>({auto:'Auto',uncommitted:'Uncommitted',balanced:'Protect the President / Good stuff comp / Balance',sleep:'Sleep abuse',poison:'Poison abuse',stun:'Stun abuse',stun_poison:'Stun Poison',stun_sleep:'Stun Sleep'}[a]||a);
+const newCondition=()=>({min:0,max:6,archetypes:[],clauses:[],mode:'all'});
+function conditionHTML(c){
+ c=c||newCondition();
+ return '<details class="recCondition"><summary>Activation conditions'+(c.archetypes.length||c.clauses.length||c.min||c.max!==6||c.statusPolicy&&c.statusPolicy!=='any'?' · configured':' · any context')+'</summary><div class="recRuleFields"><label>Current lineup minimum<input type="number" min="0" max="6" data-cond="min" value="'+c.min+'"></label><label>Current lineup maximum<input type="number" min="0" max="6" data-cond="max" value="'+c.max+'"></label></div><p class="hint">Archetypes (none selected = all)</p><div class="recChecks">'+E.archetypes.map(a=>'<label class="recCheck"><input type="checkbox" data-archetype-condition="'+a+'" '+(c.archetypes.includes(a)?'checked':'')+'>'+esc(archetypeLabel(a))+'</label>').join('')+'</div><label class="recField">Status strategy compatibility<select data-cond="statusPolicy">'+opts([['any','Any'],['non_sleep','No active Sleep plan'],['sleep_or_none','No active Poison plan'],['sleep','Active Sleep plan only'],['utility_poison','Neither active Poison nor Sleep plan']],c.statusPolicy||'any')+'</select></label><label class="recField">Tag count conditions<select data-cond="mode">'+opts([['all','All conditions (AND)'],['any','Any condition (OR)']],c.mode)+'</select></label>'+c.clauses.map((x,i)=>'<div class="recClause" data-clause="'+i+'"><select aria-label="Condition side" data-clause-field="side">'+opts([['lineup','Lineup'],['opponent','Opponent']],x.side)+'</select><select aria-label="Condition tag" data-clause-field="tag">'+tagOptions(x.tag)+'</select><select aria-label="Condition operator" data-clause-field="op">'+opts([['gte','≥'],['lte','≤']],x.op)+'</select><input aria-label="Tag count" type="number" min="0" max="6" data-clause-field="count" value="'+x.count+'"><button data-delete-clause="'+i+'" aria-label="Remove condition">×</button></div>').join('')+'<button data-add-clause>+ Tag condition</button></details>';
+}
+function conditionChange(row,item,e){
+ const x=e.target,d=x.dataset;
+ if(d.cond===undefined&&d.archetypeCondition===undefined&&d.clauseField===undefined)return false;
+ const c=item.condition??=newCondition();
+ if(d.archetypeCondition!==undefined){const a=d.archetypeCondition;c.archetypes=c.archetypes.filter(v=>v!==a);if(x.checked)c.archetypes.push(a);}
+ else if(d.cond!==undefined){if(['mode','statusPolicy'].includes(d.cond))c[d.cond]=x.value;else{const n=Number(x.value);if(!x.value||!Number.isInteger(n)||n<0||n>6||(d.cond==='min'?n>c.max:n<c.min)){x.value=c[d.cond];return true;}c[d.cond]=n;}}
+ else{const v=c.clauses[Number(x.closest('[data-clause]').dataset.clause)];if(!v)return true;const f=d.clauseField,n=Number(x.value);if(f==='count'){if(!x.value||!Number.isInteger(n)||n<0||n>6){x.value=v.count;return true;}v.count=n;}else v[f]=x.value;}
+ changed();renderSlots();rank();return true;
+}
+function conditionClick(item,e,render){
+ const add=e.target.closest('[data-add-clause]'),del=e.target.closest('[data-delete-clause]');
+ if(!add&&!del)return false;
+ const c=item.condition??=newCondition();
+ if(add){if(c.clauses.length>=12)return true;c.clauses.push({side:'lineup',tag:state.tags[0].id,op:'gte',count:1});}
+ else c.clauses.splice(Number(del.dataset.deleteClause),1);
+ changed();render();renderSlots();rank();return true;
+}
+function renderStrategySettings(){
+ const p=state.strategy;
+ if(!p)return;
+ $('recStrategySettings').innerHTML='<label class="recCheck"><input type="checkbox" data-strategy="stageScaling" '+(p.stageScaling?'checked':'')+'> Apply composition-stage weights</label><table class="recStageTable"><thead><tr><th>Existing characters</th><th>Positive synergy %</th><th>Coverage %</th></tr></thead><tbody>'+p.synergyStage.map((n,i)=>'<tr><td>'+i+'</td><td><input aria-label="Synergy stage '+i+'" data-stage="synergyStage" data-index="'+i+'" type="number" min="0" max="300" value="'+n+'"></td><td><input aria-label="Coverage stage '+i+'" data-stage="coverageStage" data-index="'+i+'" type="number" min="0" max="300" value="'+p.coverageStage[i]+'"></td></tr>').join('')+'</tbody></table><div class="recRuleFields">'+[['horizon','Planning horizon (TU)',100,2400],['spirit','Personal spirit / MP budget',0,20],['activeSlots','Active target slots (all-target skills)',1,6],['conditionalPercent','Conditional skill value (%)',0,100],['triggerPercent','Other event-trigger reliability (%)',0,100],['entryPercent','Reinforcement-entry reliability (%)',0,100],['attackProcPercent','Attack-trigger opportunity reliability (%)',0,100],['sleepConflictThresholdPercent','Widespread Poison threshold (% quality; 0 = off)',0,400],['sleepConflictPenalty','Sleep conflict penalty (when inspecting)',0,100]].map(([k,label,min,max])=>'<label>'+label+'<input data-strategy="'+k+'" type="number" min="'+min+'" max="'+max+'" value="'+p[k]+'"></label>').join('')+'</div><p class="hint">Quality uses targets, casts within a shared TU/spirit budget, reliability and effect magnitude (damage ÷ 4, healing ÷ 50%, stun ÷ 100 TU). Startup TU and finite uses are respected. Sustained Survivor/Killing Spree uses its free repeatable damage rate. Unknown magnitude uses neutral ×1; not an AI simulation. Stage and archetype are fixed while comparing all current candidates.</p>';
+ $('recStrategySettings').innerHTML+='<div class="recRuleFields"><label>Self turn carry bonus (%)<input type="number" min="0" max="100" data-strategy="selfTurnCarryPercent" value="'+p.selfTurnCarryPercent+'"></label><label>Ally turn grant carry penalty (%)<input type="number" min="0" max="100" data-strategy="allyTurnCarryPenaltyPercent" value="'+p.allyTurnCarryPenaltyPercent+'"></label></div><p class="hint">Applies only to carry quality, scaled by skill success chance and quality override. Ally turn grants also retain their separate squad synergy and flat presence bonus.</p>';
+
+}
+function rememberOpen(el,attr){return new Set([...el.querySelectorAll('details[open]')].map(d=>d.closest('['+attr+']')?.getAttribute(attr)).filter(Boolean));}
+function restoreOpen(el,attr,ids){for(const d of el.querySelectorAll('details.recCondition'))if(ids.has(d.closest('['+attr+']')?.getAttribute(attr)))d.open=true;}
+function renderObjectives(){
+ const box=$('recObjectives'),open=rememberOpen(box,'data-objective');
+ box.innerHTML=(state.objectives||[]).map(o=>'<div class="recRule" data-objective="'+esc(o.id)+'"><div class="recRuleTop"><label class="recCheck"><input aria-label="Enable objective" type="checkbox" data-objective-field="enabled" '+(o.enabled?'checked':'')+'></label><input aria-label="Objective name" maxlength="150" data-objective-field="name" value="'+esc(o.name)+'"><button data-delete-objective aria-label="Delete objective">×</button></div><div class="recRuleFields"><label>Coverage tags (select multiple)<select class="recObjectiveTags" multiple size="4" data-objective-field="tags">'+state.tags.map(t=>'<option value="'+esc(t.id)+'" '+(o.tags.includes(t.id)?'selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label><label>Tag matching<select data-objective-field="match">'+opts([['any','Any tag on a provider'],['all','All tags on a provider']],o.match)+'</select></label><label>Measure<select data-objective-field="metric">'+opts([['count','Number of providers'],['quality','Skill quality points']],o.metric)+'</select></label><label>Minimum coverage target<input type="number" min="0.1" max="24" step="0.1" data-objective-field="target" value="'+o.target+'"></label>'+('<label>Scale target to lineup tag demand<select data-objective-field="demandTag">'+opts([['','Fixed target'],...state.tags.map(t=>[t.id,t.name])],o.demandTag||'')+'</select></label>'+(o.demandTag?'<label>Demand per provider measured as<select data-objective-field="demandMetric">'+opts([['quality','Skill quality points'],['count','Provider count']],o.demandMetric||'quality')+'</select></label><label>Target per demand unit<input type="number" step="0.05" min="0" max="5" data-objective-field="demandFactor" value="'+(o.demandFactor??1)+'"></label>':'')+'<label>After-target retention (%)<input type="number" step="1" min="0" max="100" data-objective-field="tailPercent" value="'+(o.tailPercent||0)+'"></label>')+'<label>Only while another goal is missing<select data-objective-field="untilCovered" '+(state.objectives.some(x=>x.untilCovered===o.id)?'disabled':'')+'>'+opts([['','Independent objective'],...state.objectives.filter(x=>x.id!==o.id&&!x.untilCovered).map(x=>[x.id,x.name])],o.untilCovered||'')+'</select></label><label>Reward / penalty at full coverage<input type="number" min="-100" max="100" data-objective-field="weight" step="0.1" value="'+o.weight+'"></label></div>'+conditionHTML(o.condition)+'</div>').join('')||'<p class="hint">No objectives defined.</p>';
+ restoreOpen(box,'data-objective',open);
+}
+function flatPresenceMatches(tag){return state.rules.filter(r=>r.a===tag&&E.isFlatPresenceRule(r));}
+function renderPresenceStatus(resetWeight=false){
+ const select=$('recPresenceTag'),weight=$('recPresenceWeight'),button=$('recPresenceSet'),tag=state.tags.find(t=>t.id===select.value);
+ const matches=tag?flatPresenceMatches(tag.id):[];
+ if(resetWeight)weight.value=String(matches.length===1?matches[0].weight:5);
+ button.disabled=!tag||matches.length>1;
+ button.textContent=matches.length===1?'Update priority':'Set priority';
+ $('recPresenceStatus').textContent=!tag?'Create a tag first.':matches.length>1?'Multiple flat rules exist for this tag. Edit them individually in Preferences below.':matches.length===1?(matches[0].enabled?'Current priority: ':'Disabled priority: ')+fmt(matches[0].weight)+' points per character. No falloff.':'No flat priority set for '+tag.name+'.';
+ $('recPresenceList').innerHTML=state.rules.filter(E.isFlatPresenceRule).map(r=>'<button type="button" class="recPresenceChip '+(r.enabled?color(r.weight):'recMuted')+'" data-presence-tag="'+esc(r.a)+'" title="Edit this priority">'+esc(tagName(r.a))+' '+fmt(r.weight)+(r.enabled?'':' (disabled)')+'</button>').join('');
+}
+function renderPresence(){
+ const el=$('recPresenceTag'),prev=el.value;
+ $('recColorDiversityWeight').value=String(state.strategy.colorDiversityWeight??0);
+ const sel=state.tags.some(t=>t.id===prev)?prev:state.tags.some(t=>t.id==='endure')?'endure':state.tags[0]?.id||'';
+ el.innerHTML=opts([...state.tags].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[t.id,t.name]),sel);
+ el.value=sel;
+ renderPresenceStatus(true);
+}
+function setPresence(){
+ const tag=state.tags.find(t=>t.id===$('recPresenceTag').value),input=$('recPresenceWeight'),weight=Number(input.value);
+ if(!tag)return;
+ if(!input.value.trim()||!Number.isInteger(weight)||weight<-100||weight>100){err('Enter a whole-number flat priority between −100 and +100.');return;}
+ const matches=flatPresenceMatches(tag.id);
+ if(matches.length>1){err('Multiple flat priorities already exist for this tag. Edit those rules individually.');return;}
+ if(matches.length===1){matches[0].weight=weight;matches[0].enabled=true;}
+ else{if(state.rules.length>=520){err('Maximum 520 rules.');return;}state.rules.unshift(E.makeFlatPresenceRule(idgen(),tag,weight));}
+ err('');changed();renderRules();renderSlots();rank();
+}
+function renderRules(){
+ const open=rememberOpen($('recRules'),'data-rule');
+ $('recRules').innerHTML=state.rules.map(r=>{
+  const mode=r.repeatMode||'off',individual=r.scope==='individual';
+  return '<div class="recRule" data-rule="'+esc(r.id)+'"><div class="recRuleTop"><label class="recCheck" title="Enable rule"><input data-field="enabled" type="checkbox" '+(r.enabled?'checked':'')+' aria-label="Enable rule"></label><input type="text" maxlength="150" data-field="name" value="'+esc(r.name)+'" aria-label="Rule name"><button data-delete-rule aria-label="Remove rule">×</button></div>'+
+  '<div class="recRuleFields"><label>'+ (individual?'Character tag':'Tag A / source')+'<select data-field="a">'+tagOptions(r.a)+'</select></label><label '+(individual?'hidden':'')+'>Tag B / recipient<select data-field="b" '+(individual?'disabled':'')+'>'+tagOptions(r.b)+'</select></label><label>Relationship<select data-field="scope">'+opts([['ally','Teammate interactions'],['enemy','Opponent counter (A vs B)'],['individual','Individual character preference']],r.scope)+'</select></label><label>Weight (−100 to +100)<input type="number" data-field="weight" min="-100" max="100" step="1" value="'+r.weight+'"></label></div>'+
+  (r.scope==='ally'?'<div class="recRuleFields"><label>Recommendation direction<select data-field="directionMode">'+opts([['both','Both directions'],['candidate_source','Candidate A → lineup B'],['candidate_recipient','Lineup A → candidate B']],r.directionMode||'both')+'</select></label></div>':'')+
+  '<div class="recRepeat"><div class="recRuleFields"><label>Diminishing returns<select data-field="repeatMode">'+opts(repeatOptions,mode)+'</select></label><label>Retain per repeat (%)<input type="number" data-field="repeatPercent" min="0" max="100" step="1" value="'+(r.repeatPercent??50)+'" '+(mode==='off'?'disabled':'')+'></label></div><div class="recMuted" data-repeat-preview>'+repeatPreview(r)+'</div></div>'+
+  '<div class="recRuleBottom"><span class="recMuted">'+(r.scope==='ally'?'Each distinct A → B assignment; same tag once':individual?'Applies once per character with this tag':'Candidate A against enemy B')+'</span><strong data-rule-weight class="'+color(r.weight)+'">'+fmt(r.weight)+'</strong></div><div class="recRuleFields"><label>Skill quality weighting<select data-field="qualityMode">'+opts([['off','Off — binary tags'],['source','Source capability'],['recipient','Recipient capability'],['both','Both capabilities']],r.qualityMode||'off')+'</select></label><label>Stop once coverage goal is covered<select data-field="stopWhenCovered">'+opts([['','Always eligible'],...state.objectives.map(x=>[x.id,x.name])],r.stopWhenCovered||'')+'</select></label></div>'+conditionHTML(r.condition)+'</div>';
+ }).join('')||'<p class="recMuted">No preferences. Add a rule to begin.</p>';
+ restoreOpen($('recRules'),'data-rule',open);
+ renderPresence();
+}
+function renderTagPicker(){
+ const term=$('recTagSearch').value.trim().toLowerCase();const source=$('recAllCharacters').checked?all:playable;
+ const filtered=source.filter(x=>!term||[x.name,x.id].some(v=>v.toLowerCase().includes(term)));
+ if(!filtered.some(x=>x.id===tagChar))tagChar=filtered[0]?.id||'';
+ $('recTagCharacter').innerHTML=opts(filtered.map(x=>[x.id,x.name+' · '+x.rarity+(x.boss?' · boss':!x.visible?' · hidden':'')]),tagChar);
+ renderTagEditor();
+}
+function renderSkillQuality(c){
+ const p=E.strategyOf(state),skills=E.skillsFor(c,state);
+ const metrics=[...new Set([...skills.flatMap(s=>[...s.tags,...E.skillCapabilities(s)]),...(E.tagsFor(c,state).has('carry')?['carry']:[])])].filter(t=>!t.startsWith('tu_exposure'));
+ const metricRows=metrics.map(t=>{const a=E.capabilityAssessment(c,t,state);return '<div class="recSkillMetric"><span>'+esc(tagName(t))+'</span><strong>'+ (a.quality==null?'Unknown':round(a.quality)+' quality · '+round(a.opportunities)+' opportunities')+'</strong></div>';}).join('');
+ return '<section class="recInvestmentEditor"><h3>Skill quality & delivery</h3><p class="hint">Editable research assumptions; cached skill definitions stay unchanged. Horizon '+p.horizon+' TU · '+p.spirit+' personal spirit · '+p.activeSlots+' active targets. Zero use limit = uncapped; sustainable = free and uncapped. Opportunities are not guaranteed hits.</p>'+skills.map(s=>{
+  const a=E.assessment(s,p),active=s.type==='Active',v=s.original;
+  const num=(k,label,min,max,step=1)=>'<label>'+label+'<input type="number" data-skill-field="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(s[k]??'')+'"></label>';
+  return '<details class="recSkill" data-skill="'+esc(s.id)+'"><summary>'+esc(s.name)+' · '+esc(s.type)+(s.overridden?' · Edited':'')+' · '+(a.targetsResolved??'?')+' targets · '+(active?s.tu??'?':'event')+(active?' TU':'')+'</summary><p>'+esc(s.description)+'</p><div class="recChips">'+[...E.skillCapabilities(s)].map(t=>'<span class="recChip">'+esc(tagName(t))+'</span>').join('')+'</div><p class="hint">Cached: '+esc(v.targets??'unknown')+' targets · '+esc(v.tu??'n/a')+' TU · '+v.spirit+' spirit · '+(v.useLimit||'uncapped')+' use cap. Resource-limited casts: '+(Number.isFinite(a.resourceCasts)?a.resourceCasts:'Unlimited')+' · Horizon casts: '+a.casts+' · Estimated opportunities: '+(a.opportunities==null?'unknown':round(a.opportunities))+' · Weighted: '+(a.qualityOpportunities==null?'unknown':round(a.qualityOpportunities))+(a.procEstimate?' · Estimated recurrent proc on '+esc(s.trigger==='attack'?'selectable attack opportunity':'incoming attack opportunity'):'')+(a.tuRisk?' · '+esc(a.tuRisk):'')+' · Damage multiplier: '+(s.damageMultiplier==null?'unknown (neutral)':round(s.damageMultiplier)+'×')+(s.damageMultiplierHigh!=null?' (up to '+round(s.damageMultiplierHigh)+'×)':'')+' · Heal: '+(s.healPercent==null?'unknown':round(s.healPercent)+'%')+' · Stun: '+(s.stunTU==null?'unknown':s.stunTU+' TU')+' · Unlock: '+s.unlockTU+' TU · Targeting: '+esc(v.rawTargeting||'unknown')+' · Damage: '+esc(v.rawDamageType||'unknown')+'</p><div class="recRuleFields"><label>Targets<select data-skill-field="targets">'+opts([['','Unknown / cached'],['all','All active'],...Array.from({length:6},(_,i)=>[String(i+1),String(i+1)])],String(s.targets??''))+'</select></label><label>Targeting mode<select data-skill-field="targetMode">'+opts([['selective','Selectable enemy target(s)'],['all_enemies','All enemies (unavoidable)'],['forced','Forced / random enemy selection'],['non_enemy','Ally / self'],['unknown','Unknown']],s.targetMode||'unknown')+'</select></label><label>Damage type<select data-skill-field="damageKind">'+opts([['damage','Deals damage'],['no_damage','No damage'],['unknown','Unknown']],s.damageKind||'unknown')+'</select></label>'+(active?num('tu','TU cost',10,1000)+num('spirit','Spirit / MP cost',0,20)+num('useLimit','Use limit (0 = uncapped)',0,30):'')+num('damageMultiplier','Damage multiplier (blank = cached)',0,100,.01)+num('healPercent','Heal % of max HP (blank = cached)',0,300,.01)+num('stunTU','Stun duration TU (blank = cached)',0,1000)+num('unlockTU','Minimum elapsed TU (blank = cached)',0,2400)+num('chance','Application reliability %',0,100)+num('qualityPercent','Relative skill quality %',0,300)+'<label class="recCheck"><input type="checkbox" data-skill-field="conditional" '+(s.conditional?'checked':'')+'> Conditional skill</label></div><label class="recField">Research note<input data-skill-field="note" maxlength="500" value="'+esc(s.note||'')+'"></label><button data-reset-skill>Restore cached skill</button></details>';
+ }).join('')+'<details><summary>Aggregated capability estimates</summary>'+metricRows+'</details></section>';
+}
+function renderTagEditor(){
+ const c=C[tagChar];if(!c){$('recTagEditor').innerHTML='<p class="hint">No matching character.</p>';return;}
+ const o=state.overrides[c.id]||{add:[],remove:[]};const current=E.tagsFor(c,state);
+ const uniques=P.skillsFor(c.id,window.ParanoizeEmbedded.gameData,window.ParanoizeEncyclopediaData,window.ParanoizeSkillIntelligence).filter(x=>x.type==='Unique');
+ const uniqueEvidence=uniques.map(x=>'<div class="recInvestmentEvidence"><strong>'+esc(x.name)+'</strong><p>'+esc((x.firstAwakening!=null?'Awakening '+x.firstAwakening+': ':'')+x.description)+'</p>'+(x.lastAwakening!=null&&x.lastDescription?'<p>'+esc('Awakening '+x.lastAwakening+': '+x.lastDescription)+'</p>':'')+'</div>').join('');
+ const classifications='<section class="recInvestmentEditor"><h3>Investment classification</h3><p class="hint">Manually curated research tags. Low gear/level investment and full awakening are separate decisions; unclassified has no effect.</p>'+E.investmentGroups.map((g,i)=>'<label>'+esc(g.label)+'<select data-investment-group="'+i+'">'+opts([['','Unclassified'],...g.ids.map(id=>[id,tagName(id)])],g.ids.find(id=>current.has(id))||'')+'</select></label>').join('')+'<details><summary>Unique skill evidence (first / full awakening)</summary>'+(uniqueEvidence||'<p class="hint">No unique skill in the available reference.</p>')+'</details></section>';
+
+ $('recTagEditor').innerHTML='<div class="recTagEditorTitle">'+pic(c.id)+'<div><strong>'+esc(c.name)+'</strong><div class="recMuted">'+esc(c.rarity)+' · '+esc(element(c.element))+'</div></div></div><p class="hint">Auto = use skill evidence; Add = force tag; Remove = suppress tag.</p><div class="recChips">'+chipHTML(c.id)+'</div>'+classifications+renderSkillQuality(c)+['role','mechanic','investment'].map(kind=>'<h3>'+ (kind==='role'?'Frontend roles':kind==='mechanic'?'Backend mechanics & custom tags':'Custom investment tags')+'</h3>'+state.tags.filter(t=>t.kind===kind&&!E.investmentIds.includes(t.id)).map(t=>{
+ const evidence=c.evidence[t.id]||[],mode=o.add.includes(t.id)?'add':o.remove.includes(t.id)?'remove':'auto';
+ return '<div class="recTagRow"><div><strong>'+esc(t.name)+'</strong><small>'+ (current.has(t.id)?'Assigned':'Not assigned')+' · '+(mode==='auto'?'Automatic':mode==='add'?'Manual add':'Manual removal')+'</small>'+(evidence.length?'<details class="recTagEvidence"><summary>'+evidence.length+' source skill(s)</summary>'+evidence.map(e=>'<p><strong>'+esc(e.name)+' · '+esc(e.type)+(e.level>1?' · unlock Lv.'+e.level:'')+'</strong>'+esc(e.description||'No localized description')+'</p>').join('')+'</details>':'')+'</div><select data-override="'+esc(t.id)+'" aria-label="'+esc(t.name)+' override">'+opts([['auto','Auto'],['add','Add'],['remove','Remove']],mode)+'</select></div>';
+ }).join('')).join('')+'<button id="recResetCharacter">Reset character overrides</button>';
+}
+function renderDefinitions(){
+ $('recDefinitions').innerHTML=state.tags.map(t=>'<div class="recDef" data-definition="'+esc(t.id)+'"><input type="text" value="'+esc(t.name)+'" maxlength="150" data-def="name" aria-label="Tag name"><select data-def="kind" aria-label="Tag category" '+(E.reservedIds.includes(t.id)?'disabled':'')+'>'+opts([['role','Role'],['mechanic','Mechanic'],['investment','Investment']],t.kind)+'</select><button data-delete-tag aria-label="Delete tag" '+(E.reservedIds.includes(t.id)?'disabled title="Built-in classification"':'')+'>×</button></div>').join('');
+}
+function renderPresets(){
+ for(const [kind,k,el] of [['tags','tagPresets','recTagPreset'],['rules','rulePresets','recRulePreset']]){
+  const val=$(el).value;$(el).innerHTML=opts([['','Select a preset…'],...state[k].map(p=>[p.id,p.name])],state[k].some(p=>p.id===val)?val:'');
+ }
+}
+function refresh(allControls=true){
+ renderSlots();renderFilter();rank();
+ if(allControls){renderRules();renderObjectives();renderStrategySettings();renderTagPicker();renderDefinitions();renderPresets();}
+}
+function touchAndRefresh(allControls=true){changed();refresh(allControls);}
+function tab(which){
+ const tags=which==='tags';$('recTagsPanel').hidden=!tags;$('recRulesPanel').hidden=tags;$('recTagsTab').setAttribute('aria-selected',String(tags));$('recRulesTab').setAttribute('aria-selected',String(!tags));
+}
+function openPicker(key,i){
+ picker={key,i};$('recPickerTitle').textContent=key==='squad'?'Select a teammate':'Select an opponent';
+ $('recPickerSearch').value='';$('recPicker').hidden=false;renderPicker();$('recPickerSearch').focus();
+}
+function renderPicker(){
+ if(!picker)return;const {key}=picker,search=$('recPickerSearch').value.toLowerCase().trim();
+ const pool=key==='opponents'?all.filter(c=>c.visible||c.boss):playable;
+ $('recPickerList').innerHTML=pool.filter(c=>!state[key].includes(c.id)&&(!search||[c.name,c.id].some(s=>s.toLowerCase().includes(search)))).map(c=>'<button data-pick="'+esc(c.id)+'">'+pic(c.id)+'<strong>'+esc(c.name)+'</strong><small>'+esc(c.rarity)+' · '+esc(element(c.element))+'</small></button>').join('')||'<p class="hint">No matches.</p>';
+}
+function closePicker(){picker=null;$('recPicker').hidden=true;}
+function referencedTags(d){return new Set([...d.rules.flatMap(r=>[r.a,r.b,...(r.condition?.clauses||[]).map(c=>c.tag)]),...(d.objectives||[]).flatMap(o=>[...o.tags,...(o.demandTag?[o.demandTag]:[]),...o.condition.clauses.map(c=>c.tag)])]);}
+function sectionData(kind){return kind==='tags'?clone({tags:state.tags,overrides:state.overrides,includeUnique:state.includeUnique,skillOverrides:state.skillOverrides||{}}):clone({rules:state.rules,strategy:state.strategy,objectives:state.objectives});}
+function exportSection(kind){const payload={schemaVersion:10,kind:'paranoize-recommender-'+kind,...sectionData(kind)};const u=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='Paranoize-Recommender-'+kind+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+const legacyArchetypeScopes=[["rules","starter-6",{"a":"poison","b":"poison_eater","scope":"ally"},["balanced","poison","stun"],["balanced","poison","stun","stun_poison"]],["rules","starter-7",{"a":"poison","b":"endure","scope":"enemy"},["balanced","poison","stun"],["balanced","poison","stun","stun_poison"]],["rules","strategy-sleep-poison",{"a":"poison","b":"poison","scope":"individual"},["sleep"],["sleep","stun_sleep"]],["objectives","cov-poison",{"tags":["poison"]},["balanced","poison","stun"],["balanced","poison","stun","stun_poison"]],["objectives","cov-poison-enemy",{"tags":["poison"]},["balanced","poison","stun"],["balanced","poison","stun","stun_poison"]],["objectives","cov-sleep",{"tags":["sleep"]},["sleep"],["sleep","stun_sleep"]],["objectives","cov-poison-burst-dps",{"tags":["poison_eater_limited"]},["poison"],["poison","stun_poison"]],["objectives","cov-poison-sustained-dps",{"tags":["poison_eater_repeatable"]},["poison"],["poison","stun_poison"]],["objectives","cov-sleep-burst",{"tags":["sleep_burst"]},["sleep"],["sleep","stun_sleep"]],["objectives","cov-sleep-sustained",{"tags":["sleep_repeatable"]},["sleep"],["sleep","stun_sleep"]],["objectives","cov-dream-burst",{"tags":["dream_hunt_burst"]},["sleep"],["sleep","stun_sleep"]],["objectives","cov-dream-sustained",{"tags":["dream_hunt_repeatable"]},["sleep"],["sleep","stun_sleep"]],["objectives","cov-stun-burst",{"tags":["stun_burst"]},["stun"],["stun","stun_poison","stun_sleep"]],["objectives","cov-stun-sustained",{"tags":["stun_repeatable"]},["stun"],["stun","stun_poison","stun_sleep"]],["objectives","cov-time-burst",{"tags":["time_strike_burst"]},["stun"],["stun","stun_poison","stun_sleep"]],["objectives","cov-time-sustained",{"tags":["time_strike_repeatable"]},["stun"],["stun","stun_poison","stun_sleep"]],["objectives","cov-poison-burst-core",{"tags":["poison_burst"]},["poison"],["poison","stun_poison"]],["objectives","cov-poison-sustain-core",{"tags":["poison_repeatable"]},["poison"],["poison","stun_poison"]]];
+async function loadSection(kind,data){
+ if(validating||busy)return;
+ validating=true;const before=mutation;err('');
+ try{
+  const next=clone(state);
+  let retained=[];
+  if(kind==='tags'){
+   if(!Array.isArray(data.tags)||!data.overrides||typeof data.includeUnique!=='boolean')throw Error('Invalid tag configuration.');
+   next.tags=clone(data.tags);next.overrides=clone(data.overrides);next.includeUnique=data.includeUnique;next.skillOverrides=clone(data.skillOverrides||{});
+   const needed=referencedTags(next);const present=new Set(next.tags.map(t=>t.id));
+   retained=state.tags.filter(t=>needed.has(t.id)&&!present.has(t.id));next.tags.push(...clone(retained));
+   const presentNow=new Set(next.tags.map(t=>t.id));
+   // Restore absent built-in definitions in old tag exports, not judgments.
+   next.tags.push(...clone(state.tags.filter(t=>E.reservedIds.includes(t.id)&&!presentNow.has(t.id))));
+  }else{
+   if(!Array.isArray(data.rules))throw Error('Invalid preference configuration.');
+   next.rules=E.normalizeRules(clone(data.rules));
+   if(data.strategy&&data.objectives){next.strategy=clone(data.strategy);next.objectives=clone(data.objectives);}
+   else for(const r of next.rules){if(['starter-1','starter-2','starter-9','starter-12','starter-13'].includes(r.id)&&r.repeatMode==='off'){const d=state.rulePresets.find(p=>p.id==='research-auto')?.data.rules.find(x=>x.id===r.id);if(d&&d.a===r.a&&d.b===r.b&&d.scope===r.scope){r.repeatMode='rule';r.repeatPercent=50;}}}
+   const have=new Set(state.tags.map(t=>t.id)),missing=[...referencedTags(next)].filter(t=>!have.has(t));
+   if(missing.length)throw Error('Missing tag definitions: '+missing.join(', ')+'. Restore the required tags first.');
+  }
+  await api('/api/recommender/validate',next);
+  if(before!==mutation)throw Error('Workspace changed during preset loading. Please retry.');
+  state=next;touchAndRefresh();status(retained.length?'Loaded · retained '+retained.length+' tags needed by current rules · unsaved':'Loaded · unsaved changes');
+ }catch(e){err(e.message);}finally{validating=false;}
+}
+async function presetAction(kind,action){
+ const k=kind==='tags'?'tagPresets':'rulePresets',el=kind==='tags'?'recTagPreset':'recRulePreset';
+ const p=state[k].find(p=>p.id===$(el).value);
+ if(action==='save'){
+  const label=prompt('Name this '+(kind==='tags'?'tag':'preference')+' preset:',p?.name||'');if(!label?.trim())return;
+  if(label.trim().length>150){err('Preset name is too long.');return;}
+  const old=state[k].find(p=>p.name===label.trim());if(old&&!confirm('Replace preset "'+old.name+'"?'))return;
+  if(!old&&state[k].length>=50){err('Maximum 50 presets of each kind.');return;}
+  const record={id:old?.id||idgen(),name:label.trim(),data:sectionData(kind)};
+  if(old)state[k][state[k].indexOf(old)]=record;else state[k].push(record);
+  changed();renderPresets();$(el).value=record.id;await save();
+ }else if(action==='load'){if(!p){err('Choose a preset first.');return;}if(confirm('Replace active '+kind+' with "'+p.name+'"? Other settings are preserved.'))await loadSection(kind,p.data);}
+ else if(action==='delete'){if(!p){err('Choose a preset first.');return;}if(confirm('Delete saved preset "'+p.name+'"?')){state[k]=state[k].filter(x=>x!==p);changed();renderPresets();await save();}}
+ else if(action==='export')exportSection(kind);
+}
+async function loadFormations(){
+ try{const w=await api('/api/workspace');
+  for(const t of w.teams||[]){for(const [i,slots] of [t.slots,...(t.extraSquads||[])].entries())formations.push({label:t.name+' · Squad '+(i+1),slots:slots.map(x=>x?.monsterId||null)});}
+  for(const p of w.profiles||[]){for(const q of p.pages||[])if(Array.isArray(q.slots))formations.push({label:p.name+' · '+(q.label||'Squad '+q.squad),slots:q.slots.map(x=>typeof x==='string'?x:x?.monsterId||null)});}
+  $('recFormation').innerHTML=opts([['','Choose a saved formation…'],...formations.map((f,i)=>[String(i),f.label])],'');
+ }catch(e){$('recFormation').innerHTML='<option value="">Saved formation list unavailable</option>';}
+}
+function bind(){
+ bindPreviews();
+ $('recSave').onclick=save;$('recRulesTab').onclick=()=>tab('rules');$('recTagsTab').onclick=()=>tab('tags');
+ $('recClearSquad').onclick=()=>{state.squad.fill(null);touchAndRefresh(false);};$('recClearOpponents').onclick=()=>{state.opponents.fill(null);touchAndRefresh(false);};
+ $('recUnique').onchange=e=>{state.includeUnique=e.target.checked;changed();renderSlots();rank();renderTagEditor();};
+ $('recShowInactive').onchange=renderSlots;
+ $('recArchetype').onchange=e=>{state.strategy.archetype=e.target.value;changed();renderSlots();rank();};
+ $('recBlendControls').onchange=e=>{const x=e.target,d=x.dataset,p=state.strategy;if(d.blend==='blendMode')p.blendMode=x.value;else if(d.blendWeight||d.blend==='blendThreshold'){const n=Number(x.value);if(!x.value||!Number.isInteger(n)||n<0||n>100){renderSlots();return;}if(d.blendWeight)p.blendWeights[d.blendWeight]=n;else p.blendThreshold=n;}else return;changed();renderSlots();rank();};
+ $('recStrategySettings').onchange=e=>{const x=e.target,d=x.dataset;if(d.strategy===undefined&&d.stage===undefined)return;const p=state.strategy,k=d.strategy||d.stage,index=Number(d.index),v=x.type==='checkbox'?x.checked:Number(x.value);if(x.type!=='checkbox'&&(!x.value||!Number.isInteger(v)||v<Number(x.min)||v>Number(x.max))){x.value=d.stage?p[k][index]:p[k];return;}if(d.stage)p[k][index]=v;else p[k]=v;changed();renderSlots();rank();renderTagEditor();};
+ $('recAddObjective').onclick=()=>{if(state.objectives.length>=110)return;state.objectives.push({id:idgen(),name:'New coverage objective',tags:[state.tags[0].id],target:1,weight:5,enabled:true,metric:'count',match:'any',condition:newCondition()});changed();renderObjectives();renderRules();renderSlots();rank();};
+ $('recObjectives').onchange=e=>{const row=e.target.closest('[data-objective]');if(!row)return;const o=state.objectives.find(x=>x.id===row.dataset.objective);if(conditionChange(row,o,e))return;const f=e.target.dataset.objectiveField;if(!f)return;const x=e.target;let v=f==='enabled'?x.checked:f==='tags'?[...x.selectedOptions].map(t=>t.value):['target','weight','demandFactor','tailPercent'].includes(f)?Number(x.value):x.value;if((f==='tags'&&(!v.length||v.length>12))||(f==='name'&&!v.trim())||(['target','weight','demandFactor','tailPercent'].includes(f)&&(!x.value||!Number.isFinite(v)||v<Number(x.min)||v>Number(x.max)))){renderObjectives();return;}if(f==='untilCovered'&&v&&(!state.objectives.some(q=>q.id===v&&q!==o&&!q.untilCovered)||state.objectives.some(q=>q.untilCovered===o.id))){renderObjectives();return;}if(['demandTag','untilCovered'].includes(f)&&!v)delete o[f];else o[f]=v;if(f==='demandTag'&&!v){delete o.demandFactor;delete o.demandMetric;}if(['metric','untilCovered','name','demandTag'].includes(f))renderObjectives();if(f==='name')renderRules();changed();renderSlots();rank();};
+ $('recObjectives').onclick=e=>{const row=e.target.closest('[data-objective]');if(!row)return;const o=state.objectives.find(x=>x.id===row.dataset.objective);if(conditionClick(o,e,renderObjectives))return;if(e.target.closest('[data-delete-objective]')&&confirm('Delete this objective?'+((state.objectives.some(x=>x.untilCovered===o.id)||state.rules.some(x=>x.stopWhenCovered===o.id))?' Linked helpers and preference rules will become independent.':''))){state.objectives=state.objectives.filter(x=>x!==o);for(const q of state.objectives)if(q.untilCovered===o.id)delete q.untilCovered;for(const r of state.rules)if(r.stopWhenCovered===o.id)delete r.stopWhenCovered;changed();renderObjectives();renderRules();renderSlots();rank();}};
+ $('recFormation').onchange=()=>{$('recLoadFormation').disabled=!$('recFormation').value;};
+ $('recLoadFormation').onclick=()=>{const f=formations[Number($('recFormation').value)];if(!f)return;if(state.squad.some(Boolean)&&!confirm('Replace the recommendation lineup? Original saved formation is unchanged.'))return;const seen=new Set();state.squad=Array.from({length:6},(_,i)=>{const id=f.slots[i];if(!C[id]||C[id].boss||!C[id].visible||seen.has(id))return null;seen.add(id);return id;});touchAndRefresh(false);};
+ for(const id of ['recSquad','recOpponents'])$(id).onclick=e=>{const x=e.target.closest('[data-remove],[data-slot]');if(!x)return;const [k,i]=(x.dataset.remove||x.dataset.slot).split(':');if(x.dataset.remove){state[k][Number(i)]=null;touchAndRefresh(false);}else openPicker(k,Number(i));};
+ $('recPickerClose').onclick=closePicker;$('recPickerSearch').oninput=renderPicker;$('recPicker').onclick=e=>{if(e.target===$('recPicker'))closePicker();};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&picker)closePicker();});
+ $('recPickerList').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b||!picker)return;state[picker.key][picker.i]=b.dataset.pick;closePicker();touchAndRefresh(false);};
+ for(const id of ['recSearch','recElement','recTagFilter','recInvestmentFilter0','recInvestmentFilter1','recInvestmentFilter2','recShowConflicts','recSwapSlot'])$(id).addEventListener(id==='recSearch'?'input':'change',()=>{limit=30;rank();});
+ document.querySelector('.recRarity').onchange=()=>{limit=30;rank();};
+ $('recMore').onclick=()=>{limit+=30;rank();};
+ $('recUndoSwap').onclick=()=>{if(!lastSwap||!state.squad.every((id,i)=>id===lastSwap.after[i]))return;state.squad=lastSwap.before.slice();lastSwap=null;$('recSwapSlot').value='';limit=30;touchAndRefresh(false);};
+ $('recRank').onclick=e=>{const b=e.target.closest('[data-add],[data-inspect],[data-swap]');if(!b)return;
+ if(b.dataset.swap){const r=swapCache?.result.rows.find(x=>x.slot+':'+x.id===b.dataset.swap);if(!r||!state.squad.every(Boolean)||state.squad[r.slot]!==r.outgoing||state.squad.includes(r.id)||!(r.delta>E.SWAP_EPSILON))return;
+  if(r.incompatible&&!confirm('This swap creates a new Sleep/Poison conflict. Apply for research anyway?'))return;
+  const before=state.squad.slice();state.squad[r.slot]=r.id;lastSwap={before,after:state.squad.slice(),outgoing:r.outgoing,incoming:r.id,delta:r.delta};$('recSwapSlot').value='';limit=30;touchAndRefresh(false);return;
+ }
+ if(b.dataset.add){const i=state.squad.indexOf(null);if(i!==-1&&!state.squad.includes(b.dataset.add)){state.squad[i]=b.dataset.add;touchAndRefresh(false);}}else{tagChar=b.dataset.inspect;$('recTagSearch').value='';renderTagPicker();tab('tags');$('recTagsPanel').scrollIntoView({block:'nearest',behavior:'smooth'});}};
+ $('recTagSearch').oninput=renderTagPicker;$('recAllCharacters').onchange=renderTagPicker;$('recTagCharacter').onchange=e=>{tagChar=e.target.value;renderTagEditor();};
+ $('recTagEditor').onchange=e=>{const x=e.target,f=x.dataset.skillField;
+ if(f!==undefined){const key=x.closest('[data-skill]').dataset.skill,skill=E.skillsFor(C[tagChar],state).find(s=>s.id===key);if(!skill)return;const magnitude=['damageMultiplier','healPercent','stunTU','unlockTU'].includes(f),decimal=['damageMultiplier','healPercent'].includes(f);let v=magnitude&&!x.value?skill.original[f]:f==='conditional'?x.checked:['note','targetMode','damageKind'].includes(f)?x.value:f==='targets'?(x.value==='all'?'all':x.value?Number(x.value):skill.original.targets):Number(x.value);if(!['conditional','note','targets','targetMode','damageKind'].includes(f)&&!(magnitude&&!x.value)&&(!x.value||!(decimal?Number.isFinite(v):Number.isInteger(v))||v<Number(x.min)||v>Number(x.max))){x.value=skill[f]??'';return;}const rows=(state.skillOverrides[tagChar]??={}),over=(rows[key]??={});if(v===skill.original[f]||v==null||f==='note'&&!v)delete over[f];else over[f]=v;if(!Object.keys(over).length)delete rows[key];if(!Object.keys(rows).length)delete state.skillOverrides[tagChar];changed();renderTagEditor();for(const d of $('recTagEditor').querySelectorAll('[data-skill]'))if(d.dataset.skill===key)d.open=true;renderSlots();rank();return;}
+ const group=e.target.dataset.investmentGroup;
+ if(group!==undefined){const ids=E.investmentGroups[Number(group)].ids,o=state.overrides[tagChar]||{add:[],remove:[]};o.add=o.add.filter(id=>!ids.includes(id));o.remove=o.remove.filter(id=>!ids.includes(id));if(ids.includes(e.target.value))o.add.push(e.target.value);if(o.add.length||o.remove.length)state.overrides[tagChar]=o;else delete state.overrides[tagChar];changed();renderTagEditor();renderSlots();rank();return;}
+ const tag=e.target.dataset.override;if(!tag)return;const o=state.overrides[tagChar]||{add:[],remove:[]};o.add=o.add.filter(x=>x!==tag);o.remove=o.remove.filter(x=>x!==tag);if(e.target.value!=='auto')o[e.target.value].push(tag);if(o.add.length||o.remove.length)state.overrides[tagChar]=o;else delete state.overrides[tagChar];changed();renderTagEditor();renderSlots();rank();};
+ $('recTagEditor').onclick=e=>{if(e.target.closest?.('[data-reset-skill]')){const key=e.target.closest('[data-skill]').dataset.skill;delete state.skillOverrides[tagChar]?.[key];if(!Object.keys(state.skillOverrides[tagChar]||{}).length)delete state.skillOverrides[tagChar];changed();renderTagEditor();renderSlots();rank();return;}if(e.target.id==='recResetCharacter'){delete state.overrides[tagChar];changed();renderTagEditor();renderSlots();rank();}};
+ $('recPresenceTag').onchange=()=>renderPresenceStatus(true);
+ $('recPresenceSet').onclick=setPresence;
+ $('recColorDiversityWeight').onchange=e=>{const x=e.target,n=Number(x.value);if(!x.value.trim()||!Number.isInteger(n)||n<0||n>20){x.value=String(state.strategy.colorDiversityWeight);return;}state.strategy.colorDiversityWeight=n;changed();renderSlots();rank();};
+ $('recPresenceList').onclick=e=>{const tag=e.target.closest('[data-presence-tag]')?.dataset.presenceTag;if(tag){$('recPresenceTag').value=tag;renderPresenceStatus(true);}};
+ $('recAddRule').onclick=()=>{if(!state.tags.length){err('Create a tag first.');return;}if(state.rules.length>=520){err('Maximum 520 rules.');return;}state.rules.push({id:idgen(),name:'New preference',a:state.tags[0].id,b:state.tags[1]?.id||state.tags[0].id,scope:'ally',weight:1,enabled:true,repeatMode:'off',repeatPercent:50,qualityMode:'off',condition:newCondition()});changed();renderRules();renderSlots();rank();};
+ $('recRules').oninput=e=>{
+  const f=e.target.dataset.field;if(!['weight','repeatPercent'].includes(f))return;
+  const row=e.target.closest('[data-rule]'),r=state.rules.find(r=>r.id===row.dataset.rule);
+  if(!e.target.value||!e.target.validity.valid)return;const n=Number(e.target.value);
+  if(!Number.isInteger(n)||(f==='weight'?n<-100||n>100:n<0||n>100))return;
+  r[f]=n;changed();const v=row.querySelector('[data-rule-weight]');v.textContent=fmt(r.weight);v.className=color(r.weight);
+  row.querySelector('[data-repeat-preview]').textContent=repeatPreview(r);renderPresenceStatus(true);renderSlots();rank();
+ };
+ $('recRules').onchange=e=>{
+  const row=e.target.closest('[data-rule]');if(!row)return;const r=state.rules.find(r=>r.id===row.dataset.rule);if(conditionChange(row,r,e)){renderPresenceStatus(true);return;}const f=e.target.dataset.field;if(!f)return;
+  if(f==='weight'||f==='repeatPercent'){e.target.value=r[f]??50;return;}
+  const v=f==='enabled'?e.target.checked:e.target.value;if(f==='name'&&!v.trim()){e.target.value=r.name;return;}
+  if(f==='stopWhenCovered'&&v&&!state.objectives.some(o=>o.id===v)){renderRules();return;}
+  if(f==='stopWhenCovered'&&!v)delete r[f];else r[f]=v;if(r.scope==='individual')r.b=r.a;if(r.scope!=='ally')delete r.directionMode;
+  r.repeatMode??='off';r.repeatPercent??=50;
+  changed();if(['scope','repeatMode','a','b'].includes(f))renderRules();else renderPresenceStatus(true);renderSlots();rank();
+ };
+ $('recRules').onclick=e=>{const row=e.target.closest('[data-rule]');if(!row)return;const id=row.dataset.rule,r=state.rules.find(x=>x.id===id);if(conditionClick(r,e,renderRules))return;if(!e.target.closest('[data-delete-rule]'))return;if(confirm('Delete this preference?')){state.rules=state.rules.filter(r=>r.id!==id);changed();renderRules();renderSlots();rank();}};
+ $('recAddTag').onclick=()=>{if(state.tags.length>=370){err('Maximum 370 tags.');return;}const name=prompt('Name of new tag:');if(!name?.trim()||name.length>150)return;state.tags.push({id:idgen(),name:name.trim(),kind:'mechanic'});touchAndRefresh();};
+ $('recDefinitions').onchange=e=>{const f=e.target.dataset.def;if(!f)return;const t=state.tags.find(t=>t.id===e.target.closest('[data-definition]').dataset.definition);if(f==='name'&&!e.target.value.trim()){e.target.value=t.name;return;}t[f]=e.target.value;touchAndRefresh();};
+ $('recDefinitions').onclick=e=>{if(!e.target.closest('[data-delete-tag]'))return;const id=e.target.closest('[data-definition]').dataset.definition;if(E.reservedIds.includes(id))return;if(referencedTags(state).has(id)){err('This tag is referenced by a rule or objective. Edit that item first.');return;}if(!confirm('Delete this tag and its active overrides? Saved presets remain unchanged.'))return;state.tags=state.tags.filter(t=>t.id!==id);for(const o of Object.values(state.overrides)){o.add=o.add.filter(t=>t!==id);o.remove=o.remove.filter(t=>t!==id);}touchAndRefresh();};
+ document.querySelectorAll('[data-preset]').forEach(box=>box.onclick=e=>{const action=e.target.closest('[data-preset-action]')?.dataset.presetAction;if(action)presetAction(box.dataset.preset,action);});
+ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+}
+(async()=>{try{state=await api('/api/recommender');state.rules=E.normalizeRules(state.rules);bind();refresh();$('recWorkspace').hidden=false;$('recSave').disabled=false;status('Saved locally · revision '+state.revision);loadFormations();}catch(e){err('Unable to initialize recommender: '+e.message);status('Unavailable');}})();
+})();

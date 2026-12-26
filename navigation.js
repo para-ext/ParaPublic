@@ -1,0 +1,1 @@
+(()=>{const nav=document.querySelector('.labNav');if(!nav)return;const sync=()=>{for(const n of nav.querySelectorAll('[data-global-nav]')){if(n.classList.contains('active'))n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')}};new MutationObserver(sync).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});sync();})();

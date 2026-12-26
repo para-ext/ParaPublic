@@ -1,0 +1,12 @@
+.labHeader .labBrand small{color:#9cb5c4}
+.publicNotice{margin:10px 0 18px;color:#9cb5c4;font-size:.84rem;line-height:1.5}
+.publicNotice strong{color:#78d8c6}
+[hidden]{display:none!important}
+.sourceId,.encyRaw,.encyIntelSource,.encySkillSource{display:none!important}
+.yr-manual-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+.yr-manual-grid label{display:flex;flex-direction:column;gap:5px}
+.yr-manual-grid input,.yr-manual-grid select{width:100%;min-width:0}
+.yr-manual-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.yr-manual-entry{display:flex;gap:8px;align-items:center;margin:6px 0}
+.yr-manual-entry select{max-width:100%}
+.yr-manual-entry input{min-width:0;flex:1}

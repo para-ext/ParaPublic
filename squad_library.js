@@ -1,0 +1,10 @@
+/* Common read-only formation index. The owning store remains the source of truth;
+   simulation tools clone a selected formation so edits do not mutate saves. */
+(function(root){'use strict';const P=root.ParanoizeAccounts,E=root.ParanoizeEngine,S=root.ParanoizeBattleSnapshot;
+async function get(url){const r=await fetch(url),j=await r.json();if(!r.ok||j.error)throw Error(j.error||r.status);return j;}
+async function load(db){const [r,s,w]=await Promise.all(['/api/roster','/api/squads','/api/workspace'].map(get));return collect(db,r,s,w);}
+function collect(db,r,s,w){const rows=[],issues=[];const add=(key,label,category,account,characters,extra={})=>{try{if(!account||!characters.length||characters.some(c=>!c)||new Set(characters.map(c=>c.monsterId)).size!==characters.length)throw Error('Missing or duplicate members');const cs=characters.map((c,i)=>({...P.clone(c),saveId:'member-'+(i+1)}));cs.forEach((c,i)=>S.fighter(db,E,account,c,i+1,0,c.monsterId));rows.push({key,label,category,account:P.clone(account),characters:cs,...extra});}catch(e){issues.push(label+': '+e.message);}};
+if(r.roster)for(const t of s.squads||[])add('saved:'+t.id,t.name,'Power analyzer squads',r.roster.account,t.slots.filter(Boolean).map(id=>r.roster.characters.find(c=>c.saveId===id)),{warWins:t.warWins||0});
+for(const t of w.teams||[]){const p=w.profiles.find(x=>x.id===t.profileId),v=P.groupReport(db,E,S,t,p),groups=P.teamSquads(t),format=P.formatOf(t);if(v.errors.length){issues.push(t.name+': '+v.errors.join('; '));continue;}for(let i=0;i<groups.length;i++)add('team:'+t.id+(i?':squad:'+(i+1):''),t.name+(groups.length>1?' · Squad '+(i+1):''),'Saved squads / theory',t.account,groups[i].filter(Boolean),{warWins:P.teamFormation(t,i).warWins||0,teamId:t.id,formationIndex:i,mode:format,profileId:t.profileId});if(format==='arena'&&groups.length>1)add('team-page:'+t.id,t.name+' · All squads / Arena','Saved squads / theory',t.account,groups.flat().filter(Boolean),{warWins:0,teamId:t.id,mode:format,formations:P.clone(groups),profileId:t.profileId});}
+return {rows,issues};}
+root.ParanoizeSquadLibrary={load,collect};})(typeof window!=='undefined'?window:globalThis);

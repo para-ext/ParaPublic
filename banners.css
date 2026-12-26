@@ -1,0 +1,28 @@
+.bannerIntro,.bannerImport,.bannerDirectory{padding:20px;margin-bottom:16px}.bannerMetrics,.bannerActive{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:12px}.bannerMetric,.bannerActiveCard{background:#101d2c;border:1px solid #30485b;border-radius:10px;padding:12px;min-width:0}.bannerMetric small,.bannerActiveCard small,.bannerTable small{display:block;color:#9bb4ce;font-size:12px;line-height:1.45}.bannerMetric strong{display:block;font-size:24px;color:#a3f3e4;margin:5px 0}.bannerActiveCard{display:flex;align-items:center;gap:10px}.bannerActiveCard img,.bannerPortrait{width:48px;height:48px;object-fit:contain;border-radius:7px;flex-shrink:0}.bannerPortraitFallback{display:grid;place-items:center;width:48px;height:48px;background:#26374d;border-radius:7px;color:#9bb4ce;flex-shrink:0}.bannerControls{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}.bannerControls label{display:grid;gap:4px;flex:1;min-width:160px;color:#bdd0df;font-size:13px}.bannerControls input,.bannerControls select,.bannerImport textarea{width:100%;box-sizing:border-box;padding:9px;background:#0e1a28;border:1px solid #36536b;border-radius:7px;color:#e6f2fb;font:inherit}.bannerImport textarea{resize:vertical}.bannerScroll{overflow:auto}.bannerTable{width:100%;border-collapse:collapse;text-align:left;font-size:14px}.bannerTable th{font-size:12px;color:#a0bfd2;text-transform:uppercase;white-space:nowrap}.bannerTable th,.bannerTable td{padding:10px 8px;border-bottom:1px solid #2a4154;vertical-align:middle}.bannerTable tr:hover{background:#17283a}.bannerIdentity{display:flex;gap:10px;align-items:center;min-width:210px}.bannerHeat{width:96px;min-width:96px;display:grid;gap:3px}.bannerHeatTrack{height:8px;border-radius:5px;background:#26374a;overflow:hidden}.bannerHeatTrack span{display:block;height:100%;border-radius:5px}.bannerHistory{margin:16px 0 0;background:#101d2c;border:1px solid #30485b;border-radius:10px;padding:14px;overflow:auto}.bannerHistory a{color:#8ce3d5}.bannerHistory details{margin-top:8px}.bannerHistory pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}.bannerHistory header{display:flex;justify-content:space-between;align-items:center;gap:8px}.bannerTag{display:inline-block;padding:2px 6px;background:#245264;color:#a3f3e4;border-radius:4px;font-size:11px}.bannerUnknown{color:#e9b866}#bannerStatus{color:#a3f3e4}.bannerTable button{white-space:nowrap}.bannerHistory .bannerTable{min-width:720px}
+
+.bannerGalleryHeading{margin-top:24px;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 18px}
+.bannerGalleryHeading h2{margin:0}.bannerGalleryHeading p{margin:0}
+.bannerActive{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+.bannerActiveCard{padding:0;display:flex;flex-direction:column;align-items:stretch;gap:0;overflow:hidden;text-align:left;color:inherit;cursor:pointer}
+.bannerActiveCard:hover,.bannerActiveCard:focus-visible{border-color:#75dfc9;outline-offset:3px}
+.bannerArt{aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden;background:#0b1521;position:relative}
+.bannerActiveCard .bannerArt img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;border-radius:0}
+.bannerActiveCard .bannerArt .bannerArtFallback{width:60%;height:auto}
+.bannerArt span{position:absolute;bottom:10px;left:0;right:0;font-size:11px;text-align:center;background:#0b1521d9;padding:6px;color:#bdd0df}
+.bannerActiveInfo{padding:12px;display:grid;gap:7px;flex:1;align-content:start}
+.bannerActiveInfo strong{line-height:1.35;overflow-wrap:anywhere}
+.bannerActiveInfo .bannerTag{justify-self:start}
+
+.bannerWeekNav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.bannerWeekNav select{max-width:100%;min-width:190px;padding:8px 10px;color:#e6f2fb;border:1px solid #36536b;border-radius:7px;background:#0e1a28;font:inherit}
+.bannerWeekNav button:disabled{opacity:.45;cursor:default}
+.bannerGalleryHeading{align-items:center}
+.bannerType-new{background:#235b43;color:#b1f4cf}
+.bannerType-recurring{background:#284362;color:#bfdcff}
+.bannerType-unknown{background:#554b2d;color:#f3dfa1}
+.bannerActiveInfo .bannerHistoryLink{color:#bdd0df;background:transparent;padding:0;font-size:11px}
+#activeBannerNotice{margin:9px 0 0}
+.bannerHistory .bannerTag{display:table;margin-top:4px}
+.bannerWeekNav .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:540px){.bannerWeekNav{width:100%}.bannerWeekNav select{min-width:0;flex:1 1 100%;order:-1}.bannerWeekNav button{flex:1}}
+\n.bannerActive{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}\n
