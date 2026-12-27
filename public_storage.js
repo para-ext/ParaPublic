@@ -8,7 +8,29 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 const read=(key,fallback)=>{const raw=localStorage.getItem(prefix+key);return raw===null?copy(fallback):JSON.parse(raw)};
 const write=(key,data)=>{const raw=JSON.stringify(data);if(raw.length>4*1024*1024)throw Error('Browser save is too large. Reduce saved builds before saving.');localStorage.setItem(prefix+key,raw);return data};
 const response=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json'}});
-let recDefault,banners;
+let recDefault,recPrevious,recAlpha9,banners;
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function migrateRows(values,oldRows,newRows){
+ const old=new Map(oldRows.map(x=>[x.id,x])),next=new Map(newRows.map(x=>[x.id,x]));
+ const rows=values.map(r=>{const a=old.get(r.id),b=next.get(r.id);if(!a||!b)return r;
+  const out={...r};for(const [k,v] of Object.entries(b))if(same(r[k],a[k]))out[k]=copy(v);return out;});
+ for(const b of newRows)if(!old.has(b.id)&&!rows.some(x=>x.id===b.id))rows.push(copy(b));return rows;
+}
+function migratePrefs(x,a,b){
+ const strategy={...x.strategy};for(const [k,v] of Object.entries(b.strategy))if(same(strategy[k],a.strategy[k]))strategy[k]=copy(v);
+ return {...x,strategy,rules:migrateRows(x.rules,a.rules,b.rules),objectives:migrateRows(x.objectives,a.objectives,b.objectives)};
+}
+function migrateRecommender(x,a,b){
+ 
+ const out=migratePrefs(x,a,b),appendTags=tags=>[...tags,...b.tags.filter(t=>!a.tags.some(q=>q.id===t.id)&&!tags.some(q=>q.id===t.id)).map(copy)];
+ out.tags=appendTags(x.tags);
+ out.rulePresets=(x.rulePresets||[]).map(p=>{
+  const prev=a.rulePresets.find(q=>q.id===p.id),next=b.rulePresets.find(q=>q.id===p.id);
+  return prev&&next?{...p,data:migratePrefs(p.data,prev.data,next.data)}:p;
+ });
+ out.tagPresets=(x.tagPresets||[]).map(p=>({...p,data:{...p.data,tags:appendTags(p.data.tags)}}));
+ out.core=x.core||copy(b.core);out.researchVersion=b.researchVersion;return out;
+}
 async function getData(path){const r=await nativeFetch(new URL(path,root));if(!r.ok)throw Error('Reference data unavailable');return r.json()}
 function valid(key,d){
  if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Invalid save');
@@ -25,10 +47,10 @@ async function api(path,options={}){
  const key=path.slice(5);
  try{
   if(key==='banners'&&method==='GET')return response(banners??=await getData('assets/public_banners.json'));
-  if(key==='recommender'||key==='recommender/validate')recDefault??=await getData('assets/recommender_defaults.json');
+  if(key==='recommender'||key==='recommender/validate')recDefault??=await getData('assets/recommender_defaults.json?v=pa10c');
   if(method==='GET'){
    if(key==='roster')return response({roster:read(key,null)});
-   if(key==='recommender')return response(read(key,recDefault));
+   if(key==='recommender'){const x=read(key,recDefault);if((x.researchVersion||0)>=12)return response(x);const prev=await getData('assets/recommender_alpha11_defaults.json');if((x.researchVersion||0)>=10)return response(migrateRecommender(x,prev,recDefault));recAlpha9??=await getData('assets/recommender_alpha9_defaults.json');let y=x;if((x.researchVersion||0)<8){recPrevious??=await getData('assets/recommender_alpha7_defaults.json');y=migrateRecommender(x,recPrevious,recAlpha9);}return response(migrateRecommender(migrateRecommender(y,recAlpha9,prev),prev,recDefault));}
    if(key==='workspace'||key==='squads')return response(read(key,defaults[key]));
    if(key==='opponents')return response({revision:0,opponents:[],fixtures:[],warSquads:{}});
    return response({error:'Feature unavailable'},404);

@@ -110,5 +110,12 @@ function quickValue(el,pct){const min=n(el.min||el.dataset.min),max=n(el.max||el
 function browse(kind,slot,query=''){const selected=kind==='Spirit'?character.spirits[Number(slot)]?.id:equipAt(slot)?.id;const rows=options(kind,{id:selected},slot).filter(([id,label])=>[id,label].join(' ').toLowerCase().includes(query.toLowerCase())&&(kind!=='Spirit'||DB.Spirit[id].Stat===spiritCategory(character.spirits[Number(slot)])));return rows.map(([id,label,disabled])=>({id,label,disabled,selected:id===selected,icon:iconHTML(kind,id,'choiceIcon')}));}
 return {itemCard,spiritCard,change,action,quickValue,browse,setLevel,setLimitBreak,linkedMemory,isSelectable,spiritMax,displayItem,numberInput,starInput};
 }
+// Delegate so dynamically rendered character and leader inputs receive the same behavior.
+let firstPointer=null;
+function numeric(el){return el?.matches?.('input[type="number"]:not([readonly]):not([disabled])');}
+function highlight(el){try{el.select();}catch(_){/* Some user agents do not implement number selection. */}}
+if(typeof document!=='undefined')document.addEventListener('focusin',e=>{if(numeric(e.target))highlight(e.target);});
+if(typeof document!=='undefined')document.addEventListener('pointerdown',e=>{firstPointer=numeric(e.target)&&document.activeElement!==e.target?e.target:null;});
+if(typeof document!=='undefined')document.addEventListener('click',e=>{if(firstPointer===e.target){highlight(e.target);firstPointer=null;}});
 window.ParanoizePlannerControls={create};
 })();

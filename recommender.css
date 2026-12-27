@@ -117,3 +117,11 @@
 .recSwapResult h4{font-size:.8rem;margin:10px 0 4px;color:#b6c9d8}
 .recSwapResult details{margin-top:8px}
 @media(max-width:720px){.recSwapPair{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}.recSwapAction{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-end}.recSwapAction button{width:auto}.recSwapControls{flex-direction:column;align-items:stretch}.recSwapLatest{justify-content:space-between}}
+
+/* Core controls */
+.recSlot.filled{position:relative;padding-right:53px}
+.recLock{position:absolute;right:34px;top:5px;padding:3px 5px;line-height:1.2;background:transparent;border:1px solid #385164;border-radius:4px;cursor:pointer}
+.recLock.locked{border-color:#57c4b5;background:#194b4b}
+.recCoreBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0;padding:10px;border:1px solid #2b4256;border-radius:8px}
+.recCoreBar label{min-width:225px;flex:0 1 270px}
+.recCoreBar>div{flex:1 1 240px}.recCoreBar .hint{margin:4px 0 0}

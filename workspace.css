@@ -43,3 +43,5 @@
 .slGearPicker .choiceIcon{width:68px;height:68px;object-fit:contain}
 @media(max-width:560px){.slMini{flex-basis:102px}.slSlotPick .slPortraitFrame{width:64px;height:64px}}
 .slCharacterPreview{pointer-events:none}
+
+.slTransferDialog{width:min(760px,94vw)}.slTransferDialog textarea{width:100%;min-height:230px;resize:vertical;font-family:ui-monospace,Consolas,monospace;line-height:1.4;box-sizing:border-box}.slTransferDialog #transferStatus{white-space:pre-wrap;overflow-wrap:anywhere}
