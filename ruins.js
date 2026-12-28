@@ -175,5 +175,6 @@ $('ruinsRank').addEventListener('change',()=>{const v=Number($('ruinsRank').valu
 $('ruinsRankSlider').addEventListener('input',()=>{rankChosen=true;setRank(Number($('ruinsRankSlider').value));detail();});
 $('ruinsCapturedRank').addEventListener('click',()=>{const r=capturedRank(cat.floors[selected-1]);if(r!=null){rankChosen=true;setRank(r);detail();}});
 $('ruinsUncapped').addEventListener('change',detail);
+window.ParanoizeLeaderProfiles?.mount($('ruinsAccountSetup'),{label:'Saved account (optional)',onApply:a=>{rankChosen=true;setRank(a.leader);detail();}});
 const initial=Number(location.hash.replace('#floor-',''));choose(Number.isInteger(initial)&&initial>=1&&initial<=cat.maxFloor?initial:known[0]?.floor||1);const active=$('ruinsList').querySelector('[aria-current="true"]');if(active)$('ruinsList').scrollTop=active.offsetTop-$('ruinsList').offsetTop;
 })();

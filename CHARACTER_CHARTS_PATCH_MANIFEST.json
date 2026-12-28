@@ -1,0 +1,29 @@
+{
+  "version": "Public Alpha 10.3",
+  "base": "Public Alpha 10",
+  "files": {
+    "ACCOUNT_SETUP_GUIDE.md": "97218c836a55f7366f5c36cf973b0ac48d346e6fe15275d6e0155b133630a593",
+    "CHARACTER_CHARTS_GUIDE.md": "7feeea6ad3691c87eb9136d4796e3ddb3a6aecd311d9e2d288ab9546114cc69f",
+    "README.md": "18531df0542245f2f3cf00c6dd93cda92ffe77db89af930ab44ab562bbca722d",
+    "UPGRADE_ANALYTICS_GUIDE.md": "0806213e56ead3b1e2890e6a806b24fa9700ef4f3450845e84d8b0ac5e3237c0",
+    "app.js": "69b786a33dacb5f02e525f4d5d2a71c5516075937883ca62c470cb2010622769",
+    "banners.html": "79179e55b8af17963b9edfe33ccf2491a97714dabf61cc135b1a4bd5e1d9b56c",
+    "index.html": "72b41c9458837adcd3f5c755e1d825f81223754df91083e557bda6c49515a6a7",
+    "integration_tests/browser_account_analytics_v01238.py": "e8c5416969ba5c1b861042f621116d6ef9606e66e95300956fc547b79732e91e",
+    "integration_tests/browser_account_analytics_v01239.py": "35f8516c057444f7939acdbe0734feb55eb17eb0ab29cbf1a5aafc67ea66b76f",
+    "leader_profiles.js": "e6b3df4ee7f2fe7424aa02e5ad2d0c08f0966ed9fab219ab5335b64f687fde63",
+    "planner_controls.js": "bef8fc8ed5b5978b0db84e3f7378034982576c4941ab2feea212e652b1b35a99",
+    "recommender.html": "421129f393bc617d8bb113942ef8acf69d3468a63ec4f7a5a536f428fe306276",
+    "ruins.html": "d5291ac17d00f4ea6bca254a40eb16a6cab87f9716162ff22e8d486aa98f7984",
+    "ruins.js": "827e61348b8a88266f33f3b7ba4ebc7e7d1b9f62f07069f57b5d7dbc944f3ddb",
+    "styles.css": "d64fd3aaa22fb1495629ae385cb35f97f99815f255e5b9043848fa851531df6c",
+    "upgrade_analytics.js": "4b5a23466b12ccf8411abcea593dc8c1b12637a9615e8f5109044bd9994d81bb",
+    "upgrade_cost.css": "b9ae3b35ecfd8a1273ee842fecd383815eb7183aa97393801707631939bf6f69",
+    "upgrade_cost.html": "71047ddb748cf2ef6462e776a88dafdd1f00efef6064a9324b59507152870c62",
+    "upgrade_cost.js": "2aea25ddaaac90e2b8ce626ab23ab2d4a46aee83a80bf847369c91a42ddcb1be",
+    "upgrade_cost_ui.js": "aef51cfece6d46bf683ef69d323ff34cafff5e8dacca66cd9679c81bf523072a",
+    "war.html": "b516ea1d2efe57b2dcecbd15668d071d28da15dbedced9caba2e01444f49a706",
+    "workspace.html": "daf84479498c6ce599ea118a68aa2917574a29921f1dd85567d4e893d4373f70",
+    "workspace_ui.js": "eb0d1ccd7e83840b89c7381d77d185694a98d6a9bae7b43577e912a301431f58"
+  }
+}

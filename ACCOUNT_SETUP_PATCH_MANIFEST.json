@@ -1,0 +1,27 @@
+{
+  "version": "Public Alpha 10.2",
+  "base": "Public Alpha 10",
+  "files": {
+    "ACCOUNT_SETUP_GUIDE.md": "97218c836a55f7366f5c36cf973b0ac48d346e6fe15275d6e0155b133630a593",
+    "README.md": "e299f33d3a6888548836286c2e00949e096f1c9b10f7f61f0b1f031fbb3422c6",
+    "UPGRADE_ANALYTICS_GUIDE.md": "0806213e56ead3b1e2890e6a806b24fa9700ef4f3450845e84d8b0ac5e3237c0",
+    "app.js": "81b55efd63f5904f60a08f92859ae3bef48c18277f8ef065e45e8a1fe8e09869",
+    "banners.html": "b8c45cd5a8d2bf05db9b4b441c75635f2fe6c6ddc3d74726e2b207093e80d236",
+    "index.html": "0d11e3631d9317047ed04ccae5aea72873df9fde1716dd590430b46ffbe817d8",
+    "integration_tests/browser_account_analytics_v01238.py": "e8c5416969ba5c1b861042f621116d6ef9606e66e95300956fc547b79732e91e",
+    "leader_profiles.js": "f4130f20f570ff971ec2ad2ead0861ffaca4cde98fb60d68ac98f6bb4b1fd5a3",
+    "planner_controls.js": "bef8fc8ed5b5978b0db84e3f7378034982576c4941ab2feea212e652b1b35a99",
+    "recommender.html": "12c1b4733a6628d83c182828285f904f07b3a4623b280c3e657346cd17f3d8ab",
+    "ruins.html": "79bd277901303e11ceb6f885647ede35de80664b93db60542d7f562d4bf8240d",
+    "ruins.js": "827e61348b8a88266f33f3b7ba4ebc7e7d1b9f62f07069f57b5d7dbc944f3ddb",
+    "styles.css": "5b96cfc975efb0a3879e4d154803527f430a0f11f2fa10497946c72c48edbeab",
+    "upgrade_analytics.js": "6906bf2b21250424d16c802c917ea3e189461bb56c7f778ac33fc57969024ba4",
+    "upgrade_cost.css": "41071f4506b102e7017ca22ca93a1b950045468a3060bb9fb518bb3bc8ea668d",
+    "upgrade_cost.html": "6483d371ba114c34058a926a76002d389088fc682d0ded3e79b3906fee056a31",
+    "upgrade_cost.js": "2aea25ddaaac90e2b8ce626ab23ab2d4a46aee83a80bf847369c91a42ddcb1be",
+    "upgrade_cost_ui.js": "37c2adafa2e33f65f9e2e89cafe9a2d3a0c71e3a943b502447a57971cd7e66a9",
+    "war.html": "99c1bfb71b92a4ee14c9bea629860ac10de7d6166d3bbc8c72e00b4d60c482f2",
+    "workspace.html": "b7e6cb880f6aae213addf5ea20996e8e196f253890163749a97d6cab038d3ccc",
+    "workspace_ui.js": "e1ac287a2cfec0dbca23e75ca8145334fca7bc80f2537577ec8f7a8a0ef94de3"
+  }
+}

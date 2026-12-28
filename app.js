@@ -46,7 +46,7 @@ function normalizeRoster(roster){if(!roster||roster.schemaVersion!==1||!Array.is
  const a=roster.account,connections=E.mergeConnectionSeeds(DB,a.connections,connectionSeeds());
  const selected=Array.isArray(connections.selected)?connections.selected:E.connectionTotals(DB,connections).active;
  roster.app='Paranoize Lab v0.6.7';
- roster.account={...defaultAccount(),connections:{definitions:connections.definitions,selected},leader:Math.max(1,Math.min(CAPS.leader,n(a.leader,1))),research:Object.fromEntries(RESEARCH.map(r=>[r.id,E.normalizeResearch(DB,r.id,a.research?.[r.id])]))};
+ roster.account={...defaultAccount(),...a,connections:{definitions:connections.definitions,selected},leader:Math.max(1,Math.min(CAPS.leader,n(a.leader,1))),research:Object.fromEntries(RESEARCH.map(r=>[r.id,E.normalizeResearch(DB,r.id,a.research?.[r.id])]))};
  roster.characters=roster.characters.filter(c=>c&&DB.Monster[c.monsterId]&&typeof c.saveId==='string').map(c=>({...newCharacter(c.monsterId),...c,subs:Array.isArray(c.subs)&&c.subs.length===2?c.subs:[blankEquip(),blankEquip()],spirits:Array.isArray(c.spirits)&&c.spirits.length===3?c.spirits:[{id:'',level:1},{id:'',level:1},{id:'',level:1}],nickname:c.nickname==='Verified Minami'?'':c.nickname||'',reference:c.reference||{}}));
  if(!roster.characters.length){const c=newCharacter('MinamiSwim');roster.characters.push(c)}
  if(!roster.characters.some(c=>c.saveId===roster.activeId))roster.activeId=roster.characters[0].saveId;
@@ -112,7 +112,7 @@ function maxCharacter(c){c.limitBreak=E.maxLimitBreak(DB,c.monsterId);c.level=E.
  for(const sp of c.spirits)if(sp.id)sp.level=spiritMax(sp.id);
 }
 function setConnections(all){const c=ROSTER.account.connections;c.selected=all?c.definitions.map(d=>d.id):[];}
-function setResearch(level){ROSTER.account.research=Object.fromEntries(RESEARCH.map(r=>[r.id,{level,mode:'auto'}]));}
+function setResearch(level){delete ROSTER.account.capturedCampus;ROSTER.account.research=Object.fromEntries(RESEARCH.map(r=>[r.id,{level,mode:'auto'}]));}
 function maxAccount(){ROSTER.account.leader=CAPS.leader;setResearch(CAPS.research);setConnections(true);}
 function drawRoster(){const picked=char();
  const q=$('#rosterSearch').value.trim().toLowerCase();
@@ -139,18 +139,18 @@ function drawCharacter(){const c=char(),m=DB.Monster[c.monsterId];
  $('#saveNickname').value=c.nickname||'';
  $('#baseStats').innerHTML=`<span class="baseStatHeading">Base attributes</span>${E.BASE.map(k=>`<div class="baseStatRow">${statLabel(k)}<b>${formatPower(m[k])}</b></div>`).join('')}`;
  const role=$('#attackRole');if(role)role.textContent=window.ParanoizeAttackRoles?.[c.monsterId]||'';
- $('#progressionFields').innerHTML=numberInput('Character Level',c.level,'data-character="level"',1,E.maxCharacterLevel(DB,c.monsterId,E.maxLimitBreak(DB,c.monsterId)))+numberInput('Limit Break',c.limitBreak,'data-character="limitBreak"',0,E.maxLimitBreak(DB,c.monsterId))+starInput('Awakening',c.awakening,'data-character="awakening"')+numberInput('Potential',c.potential,'data-character="potential"',0,E.maxPotential(DB,ROSTER.account.leader,c.monsterId))+numberInput('Fatigue (Yakuza Royale wins)',c.warWins,'data-character="warWins"',0,100,1,false)+`<p class="fine">${esc(m.Rarity)} Limit Break cap: ${E.maxLimitBreak(DB,c.monsterId)} · Current character level cap: ${E.maxCharacterLevel(DB,c.monsterId,c.limitBreak)}. Increasing character level automatically raises Limit Break when required.</p>`;
+ $('#progressionFields').innerHTML=numberInput('Character Level',c.level,'data-character="level"',1,E.maxCharacterLevel(DB,c.monsterId,E.maxLimitBreak(DB,c.monsterId)))+numberInput('Limit Break',c.limitBreak,'data-character="limitBreak"',0,E.maxLimitBreak(DB,c.monsterId))+starInput('Awakening',c.awakening,'data-character="awakening"')+numberInput('Potential',c.potential,'data-character="potential"',0,E.maxPotential(DB,ROSTER.account.leader,c.monsterId))+ParanoizePlannerControls.potentialPercentField(c.potential,E.maxPotential(DB,ROSTER.account.leader,c.monsterId),'data-character="potentialPercent"')+numberInput('Fatigue (Yakuza Royale wins)',c.warWins,'data-character="warWins"',0,100,1,false)+`<p class="fine">${esc(m.Rarity)} Limit Break cap: ${E.maxLimitBreak(DB,c.monsterId)} · Current character level cap: ${E.maxCharacterLevel(DB,c.monsterId,c.limitBreak)}. Increasing character level automatically raises Limit Break when required.</p>`;
 
 }
 function drawAccount(refreshConnections=true){const a=ROSTER.account;
- $('[data-account="leader"]').value=a.leader;
+ $('[data-account="leader"]').value=a.leader;$('#leaderSlider').value=a.leader;
  const research=RESEARCH.map(r=>E.normalizeResearch(DB,r.id,a.research[r.id]));
  $('#researchSummary').textContent=`${research.filter(x=>x.level===CAPS.research).length}/${RESEARCH.length} maxed`;
  $('#accountOverview').innerHTML=`<div><small>Research levels</small><strong>${research.reduce((s,x)=>s+x.level,0).toLocaleString()}</strong></div><div><small>Connections</small><strong>${a.connections.selected.length} / ${a.connections.definitions.length}</strong></div>`;
- $('#researchControls').innerHTML=`<div class="researchGrid">${RESEARCH.map((r,i)=>{const x=research[i];return `<article class="researchCard"><div><strong>${esc(r.building)}</strong><small>${esc(r.name)} · ${esc(E.labels[r.stat])}${r.stat2?' & '+esc(E.labels[r.stat2]):''}</small></div>${numberInput('Level',x.level,`data-research="${r.id}" data-research-key="level"`,0,CAPS.research)}<div class="researchColors">${['purple','yellow','green'].map(k=>`<span><i class="elementDot ${k}"></i>${n(x[k]).toFixed(2)}%</span>`).join('')}</div>${x.mode==='manual'?'<small>Custom bonus · changing the level switches to automatic</small>':''}</article>`;}).join('')}</div>`;
+ $('#researchControls').innerHTML=`<div class="researchGrid">${RESEARCH.map((r,i)=>{const x=research[i];return `<article class="researchCard"><div><strong>${esc(r.name)}</strong><small>${esc(r.building)} · ${esc(E.labels[r.stat])}${r.stat2?' & '+esc(E.labels[r.stat2]):''}</small></div>${numberInput('Level',x.level,`data-research="${r.id}" data-research-key="level"`,0,CAPS.research)}<div class="researchColors">${['purple','yellow','green'].map(k=>`<span><i class="elementDot ${k}"></i>${n(x[k]).toFixed(2)}%</span>`).join('')}</div>${x.mode==='manual'?'<small>Custom bonus · changing the level switches to automatic</small>':''}</article>`;}).join('')}</div>`;
  if(refreshConnections)drawConnections();
 }
-function connectionName(d){return d.name||window.ParanoizeConnectionNames?.[d.id]||d.id;}
+function connectionName(d){return window.ParanoizeConnectionNames?.[d.id]||d.name||"Unnamed connection";}
 const shortStat=s=>({Strength:'STR',Vitality:'VIT',WillPower:'TEN',Intelligence:'INT',HP:'HP',Atk:'ATK',PAtk:'P ATK',PDef:'P DEF',MAtk:'S ATK',MDef:'S DEF'}[s]||s);
 function statIcon(stat){const id=Object.keys(DB.BattleStatPresets.GemPresets).find(id=>DB.BattleStatPresets.GemPresets[id].Stat===stat&&iconSrc('Gem',id));return id?`<img class="statIcon" src="${esc(iconSrc('Gem',id))}" alt="">`:'';}
 function statLabel(stat,label=shortStat(stat)){return `<span class="statLabel">${statIcon(stat)}<span>${esc(label)}</span></span>`;}
@@ -160,8 +160,7 @@ function visibleProgression(r){return r.progression.filter(x=>x.key!=='warWins'|
 function progressionNextText(x,signed){if(x.next===null)return '';const offset=x.key==='awakening'?1:0;return `${formatPower(x.current+offset)} → ${formatPower(x.next+offset)}: ${signed(x.delta)} Power${x.key==='leader'&&x.potentialCapDelta?'; Potential cap change: '+signed(x.potentialCapDelta):''}`;}
 function drawConnections(){const c=ROSTER.account.connections,query=$('#connectionSearch').value.trim().toLowerCase();
  $('#connectionSummary').textContent=`${c.selected.length} / ${c.definitions.length} active`;
- const rows=c.definitions.map(d=>{const name=connectionName(d),reward=d.rewards.map(r=>`${shortStat(r.stat)} +${r.amount}${r.type==='percent'?'%':r.type==='rankScaled'?' × Leader Lv.':''}`).join(' · ')||'Collection reward';return {d,name,reward};}).filter(({d,name,reward})=>[name,reward,...d.members.map(id=>DB.Monster[id]?humanCharacter(id):itemName('PostCard',id))].join(' ').toLowerCase().includes(query));
- $('#connectionCards').innerHTML=rows.map(({d,name,reward})=>`<label class="connectionCard ${c.selected.includes(d.id)?'checked':''}"><input type="checkbox" data-connection-select="${esc(d.id)}" ${c.selected.includes(d.id)?'checked':''}><div class="connectionText"><strong>${esc(name)}</strong><span>${esc(reward)}</span></div><div class="connectionThumbs">${d.members.map(id=>`<span title="${esc(DB.Monster[id]?humanCharacter(id):itemName('PostCard',id))}">${iconHTML(DB.Monster[id]?'Monster':'PostCard',id,'connectionIcon')}</span>`).join('')}${d.unreleasedMember?'<span class="connectionIcon iconFallback" title="Unreleased character">?</span>':''}</div></label>`).join('')||'<p class="hint">No matching Connections</p>';
+ $('#connectionCards').innerHTML=ParanoizeLeaderProfiles.connectionCards(DB,c,{attribute:'data-connection-select',query});
 }
 const sharedControls=()=>window.ParanoizePlannerControls.create({db:DB,engine:E,character:char(),account:ROSTER.account,localization:L,art:ART});
 function itemCard(slot,title,kind,item){return sharedControls().itemCard(slot,title,kind,item);}
@@ -281,7 +280,7 @@ function changeControl(el){if(busyRendering)return;
 
  const c=char(),a=ROSTER.account,old=RESULT?.power;
  if(el.dataset.account){a.leader=Math.max(1,Math.min(CAPS.leader,n(el.value,1)));drawCharacter();drawEquipment();}
- else if(el.dataset.character){const key=el.dataset.character;c[key]=n(el.value);if(key==='limitBreak'){c.limitBreak=Math.max(0,Math.min(E.maxLimitBreak(DB,c.monsterId),Math.trunc(c.limitBreak)));c.level=Math.min(c.level,E.maxCharacterLevel(DB,c.monsterId,c.limitBreak));drawCharacter();}else if(key==='level'){sharedControls().setLevel(c.level);drawCharacter();}else if(key==='awakening')drawCharacter();}
+ else if(el.dataset.character){const key=el.dataset.character;if(key==='potentialPercent'){c.potential=ParanoizePlannerControls.potentialRaw(el.value,E.maxPotential(DB,a.leader,c.monsterId));drawCharacter();}else c[key]=n(el.value);if(key==='potential'){c.potential=Math.round(c.potential);drawCharacter();}if(key==='limitBreak'){c.limitBreak=Math.max(0,Math.min(E.maxLimitBreak(DB,c.monsterId),Math.trunc(c.limitBreak)));c.level=Math.min(c.level,E.maxCharacterLevel(DB,c.monsterId,c.limitBreak));drawCharacter();}else if(key==='level'){sharedControls().setLevel(c.level);drawCharacter();}else if(key==='awakening')drawCharacter();}
  else if(el.dataset.equip){const item=equipAt(el.dataset.equip),key=el.dataset.property;
   if(key==='historyStat'||key==='arcaneStat')return; // Legacy controls cannot override fixed assignments.
   if(['trackIndex','peculiarity','history','arcane'].includes(key)&&!E.equipmentProgressionEligible(DB,item,slotKind(el.dataset.equip))){drawEquipment();return;}
@@ -304,7 +303,7 @@ function changeControl(el){if(busyRendering)return;
  }
  else if(el.dataset.research){const id=el.dataset.research,row=E.normalizeResearch(DB,id,a.research[id]);const key=el.dataset.researchKey;
   if(key==='level'){row.level=n(el.value);row.mode='auto';}else if(key==='mode')row.mode=el.value;else if(row.mode==='manual')row[key]=n(el.value);
-  a.research[id]=E.normalizeResearch(DB,id,row);drawAccount(false);
+  a.research[id]=E.normalizeResearch(DB,id,row);ParanoizeLeaderProfiles.clearCapturedResearch(a,id);drawAccount(false);
  }
  else return;
  paint();queueSave();if(RESULT)record(`Updated ${el.dataset.character||el.dataset.property||el.dataset.account||el.dataset.research||el.dataset.stat||'Rune'}: ${el.value} → Power ${formatPower(RESULT.power)} (${RESULT.power-(old??0)>=0?'+':''}${formatPower(RESULT.power-(old??0))})`);
@@ -333,7 +332,7 @@ function buildTextReport(c=char(),r=E.calculate(DB,stateFor(c))){
 }
 function downloadFile(name,contents,type='application/json'){const blob=new Blob([contents],{type}),url=URL.createObjectURL(blob),tag=document.createElement('a');tag.href=url;tag.download=name;document.body.appendChild(tag);tag.click();tag.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 async function saveReusableBuild(){const c=char();if(!c)return;const name=prompt('Name this reusable character build',c.nickname||humanCharacter(c.monsterId));if(name===null)return;try{const row=ParanoizeAccounts.makeBuild(name,c,ROSTER.account);const r=await fetch('/api/workspace'),w=await r.json();if(!r.ok||w.error)throw Error(w.error||r.status);const next=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...w,characterBuilds:[...(w.characterBuilds||[]),row]})});const j=await next.json();if(!next.ok||j.error)throw Error(j.error||next.status);saveStatus('Reusable build saved to Squad Library','good');}catch(e){showError(e);saveStatus('Reusable build not saved','bad');}}
-function setupEvents(){setupConfigArt();$("#saveReusableBuild").addEventListener("click",saveReusableBuild);$('#optimizeBtn').addEventListener('click',()=>commitBuildTool('optimize'));$('#bulkRuneApply').addEventListener('click',()=>commitBuildTool('runes'));document.addEventListener('change',e=>{if(e.target.matches('input[data-account],input[data-character],input[data-equip],select[data-equip],input[data-spirit],select[data-spirit],input[data-research],select[data-research]'))changeControl(e.target)});
+function setupEvents(){$('#leaderSlider').addEventListener('input',e=>{$('[data-account="leader"]').value=e.target.value;});$('#leaderSlider').addEventListener('change',()=>changeControl($('[data-account="leader"]')));setupConfigArt();$("#saveReusableBuild").addEventListener("click",saveReusableBuild);$('#optimizeBtn').addEventListener('click',()=>commitBuildTool('optimize'));$('#bulkRuneApply').addEventListener('click',()=>commitBuildTool('runes'));document.addEventListener('change',e=>{if(e.target.matches('input[data-account],input[data-character],input[data-equip],select[data-equip],input[data-spirit],select[data-spirit],input[data-research],select[data-research]'))changeControl(e.target)});
  $('#rosterList').addEventListener('click',e=>{const max=e.target.closest('[data-roster-max]');if(max){const c=ROSTER.characters.find(x=>x.saveId===max.dataset.rosterMax);if(c){maxCharacter(c);ROSTER.activeId=c.saveId;renderAll();queueSave();record('Maximized '+humanCharacter(c.monsterId));}return;}const btn=e.target.closest('[data-pick]');if(!btn)return;ROSTER.activeId=btn.dataset.pick;renderAll();queueSave();record('Selected '+humanCharacter(char().monsterId))});
  $('#rosterSearch').addEventListener('input',drawRoster);
  $('#newMonster').addEventListener('change',drawNewMonsterPreview);
@@ -378,5 +377,5 @@ function setupEvents(){setupConfigArt();$("#saveReusableBuild").addEventListener
  $('#newMonster').innerHTML=Object.keys(DB.Monster).filter(id=>isSelectable('Monster',id)).sort((a,b)=>rarityRank('Monster',b)-rarityRank('Monster',a)||humanCharacter(a).localeCompare(humanCharacter(b))).map(id=>`<option value="${esc(id)}" ${id==='MinamiSwim'?'selected':''}>${esc(monsterName(id))}</option>`).join('');
  let response;try{response=await fetch('/api/roster');if(!response.ok)throw Error(`HTTP ${response.status}`);const saved=await response.json();ROSTER=saved.roster?normalizeRoster(saved.roster):defaultRoster()}catch(e){ROSTER=defaultRoster();localFallback=true;saveStatus('Browser save unavailable — export JSON','bad');showError(new Error('Browser storage is unavailable. '+e.message))}
  if(!localFallback)saveStatus('Ready — changes auto-save');
- renderAll();setupEvents();drawNewMonsterPreview();$('#loadStatus').hidden=true;record(`Loaded ${ROSTER.characters.length} saved build(s)`);
+ renderAll();setupEvents();ParanoizeLeaderProfiles.mount(document.getElementById('sharedAccountSetup'),{selected:ROSTER.leaderProfileId||'',getAccount:()=>ROSTER.account,onApply:(a,p)=>{ROSTER.account=ParanoizeLeaderProfiles.normalize(DB,E,a,connectionSeeds());ROSTER.leaderProfileId=p.id;renderAll();queueSave();},onSave:p=>{ROSTER.leaderProfileId=p.id;queueSave();}});drawNewMonsterPreview();$('#loadStatus').hidden=true;record(`Loaded ${ROSTER.characters.length} saved build(s)`);
  }catch(e){$('#loadStatus').textContent='Unable to initialize calculator';showError(e)}})();

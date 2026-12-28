@@ -1,4 +1,6 @@
-# Paranoize Lab — Limited Testing / Public Alpha 10
+# Paranoize Lab — Limited Testing / Public Alpha 10.7
+
+**10.7 recommender patch:** Apply over Public Alpha 10 or later / DevLab v0.12.36 or later. Preserves existing saves and custom rules. See RECOMMENDER_INVESTMENT_GUIDE.md for scoring changes and tests.
 
 Unofficial fan-created manual planning and reference tool. No game login, capture, network importer, or shared account storage. No affiliation with the game publisher.
 
@@ -15,3 +17,6 @@ Game names and existing artwork belong to their respective rights holders. Distr
 Includes the changes from internal patches 3 through 12. Apply over Alpha 2 or a later test build and keep the deployment URL unchanged. Hard refresh after deploying. Internal research version 12 preserves save compatibility. See Public_Alpha_10_GitHub.md for details.
 
 Merge the official ParaPublic folder with the existing folder of that name. Keep index.html directly inside it.
+
+### Upgrade analytics patch
+Open Upgrade analytics on any upgrade category to see exact resource costs, native stat changes and resource-specific efficiency. Raw Potential and percent of the current Leader Level ceiling are interchangeable; raw values remain the persisted format. No saved account or squad is required. See UPGRADE_ANALYTICS_GUIDE.md.

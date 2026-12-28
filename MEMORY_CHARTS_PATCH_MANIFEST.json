@@ -1,0 +1,32 @@
+{
+  "version": "Public Alpha 10.4",
+  "base": "Public Alpha 10",
+  "files": {
+    "ACCOUNT_SETUP_GUIDE.md": "97218c836a55f7366f5c36cf973b0ac48d346e6fe15275d6e0155b133630a593",
+    "CHARACTER_CHARTS_GUIDE.md": "7feeea6ad3691c87eb9136d4796e3ddb3a6aecd311d9e2d288ab9546114cc69f",
+    "MEMORY_CHARTS_GUIDE.md": "36b5485254000012e9fea176f29655f9c21c86125c42bae4abbba0d6830cdeb1",
+    "README.md": "f8e2faff91dc8d57bdc0fb9da6f17624008df5bfabd06a26564e2646e31a609b",
+    "UPGRADE_ANALYTICS_GUIDE.md": "0806213e56ead3b1e2890e6a806b24fa9700ef4f3450845e84d8b0ac5e3237c0",
+    "app.js": "69b786a33dacb5f02e525f4d5d2a71c5516075937883ca62c470cb2010622769",
+    "banners.html": "76e2d59cce31112a3af8ddc750bbf66efc95331e4db358facaee99de48bddf87",
+    "index.html": "9b0c3126c37bba049e8c13614c01c0ea6bcb1773410d22f089a037f8e99617bc",
+    "integration_tests/browser_account_analytics_v01238.py": "e8c5416969ba5c1b861042f621116d6ef9606e66e95300956fc547b79732e91e",
+    "integration_tests/browser_account_analytics_v01239.py": "35f8516c057444f7939acdbe0734feb55eb17eb0ab29cbf1a5aafc67ea66b76f",
+    "integration_tests/test_memory_charts_v01240.js": "bdf2dd0bd188b3269a654efe0d2f952e321ceb09cc8a617bc85066542554bad8",
+    "integration_tests/test_upgrade_analytics_dom_v01240.cjs": "b42dd4a5ad4998616cfaad3c7528a69ba305174a153ae8707aaefae154976c65",
+    "leader_profiles.js": "e6b3df4ee7f2fe7424aa02e5ad2d0c08f0966ed9fab219ab5335b64f687fde63",
+    "planner_controls.js": "bef8fc8ed5b5978b0db84e3f7378034982576c4941ab2feea212e652b1b35a99",
+    "recommender.html": "89f05f816ea0520b3e31097180cf3bfed082e02a9dbe92a339fd84fd789cfb42",
+    "ruins.html": "150d6997d82c8ca82745ca9e55bc97f6491b94a8910ec2fe973c4f7ec780adbd",
+    "ruins.js": "827e61348b8a88266f33f3b7ba4ebc7e7d1b9f62f07069f57b5d7dbc944f3ddb",
+    "styles.css": "d64fd3aaa22fb1495629ae385cb35f97f99815f255e5b9043848fa851531df6c",
+    "upgrade_analytics.js": "297bd4562dbe2c1b0573074d0b8eb9fc5f4c3b008d4078b0c000694ade487173",
+    "upgrade_cost.css": "b9ae3b35ecfd8a1273ee842fecd383815eb7183aa97393801707631939bf6f69",
+    "upgrade_cost.html": "814f8b2f16ebfd75cbadb46392401ba9e9d7494bcfa02a8207de5e77e81fbdbe",
+    "upgrade_cost.js": "2aea25ddaaac90e2b8ce626ab23ab2d4a46aee83a80bf847369c91a42ddcb1be",
+    "upgrade_cost_ui.js": "b56d1f4af43da4eccf02637959cb75d9f27fa53ec687a06641ff5a030dd66357",
+    "war.html": "182bfad3ad20478b580fe1b140e5471b01018ddb93fa09b68711868b975d880a",
+    "workspace.html": "3fd70b68fcb09a4bdb98366dc7f5237b58645a5b3fdd28e49f97924f5c472927",
+    "workspace_ui.js": "eb0d1ccd7e83840b89c7381d77d185694a98d6a9bae7b43577e912a301431f58"
+  }
+}

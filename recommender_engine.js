@@ -96,14 +96,14 @@ function targetInfo(raw,desc=''){
 const defaultsStrategy={selfTurnCarryPercent:15,allyTurnCarryPenaltyPercent:15,archetype:'balanced',blendMode:'auto',blendThreshold:65,blendWeights:{balanced:100,stun:0,poison:0,sleep:0},attackProcPercent:75,colorDiversityWeight:0,sleepConflictThresholdPercent:150,sleepConflictPenalty:30,entryPercent:35,stageScaling:false,synergyStage:[100,100,100,100,100,100,100],coverageStage:[100,100,100,100,100,100,100],horizon:600,spirit:6,activeSlots:4,conditionalPercent:50,triggerPercent:35,criticalTargetPercent:30,tuRisk130Percent:10,tuRisk200Percent:20,independentCarryWeight:12,selfEnablingPercent:100,poisonRefreshPercent:35,stunConversionPercent:50,soloConditionPercent:20,balancedStatusCapPercent:25,balancedStunCapPercent:65,coreFitRetentionPercent:75,roleBalance:true};
 const strategyOf=state=>({...defaultsStrategy,...state.strategy});
 const awakeningBudget=state=>state.includeUnique===false?0:Math.max(0,Math.min(6,Math.floor(Number(state.awakeningBudget??6)||0)));
-const uniqueEnabled=(state,id)=>state.includeUnique!==false&&(state._awakened?.[id]??(awakeningBudget(state)>0));
+const uniqueEnabled=(state,id,rarity)=>state.includeUnique!==false&&(['R','SR'].includes(rarity)||(state._awakened?.[id]??(awakeningBudget(state)>0)));
 const withAwakening=(state,selected,ids)=>({...state,_awakened:Object.fromEntries(ids.map(id=>[id,selected.includes(id)]))});
 
 function skillsFor(c,state){
  if(!c)return [];
  const overrides=state.skillOverrides?.[c.id]||{};
  const entryUses=state._entryUses?.[c.id];
- const rows=(c.skillRecords||[]).filter(s=>(s.type!=='Unique'||state.includeUnique!==false&&(uniqueEnabled(state,c.id)||s.zeroVariant))&&(s.trigger!=='entry'||entryUses!==0)).map(s=>s.type==='Unique'&&!uniqueEnabled(state,c.id)?{...s,...s.zeroVariant}:s).map(s=>({...s,...(overrides[s.id]||{}),original:s,overridden:!!overrides[s.id],...(s.trigger==='entry'&&entryUses!==undefined?{entryUses}:{})}));
+ const rows=(c.skillRecords||[]).filter(s=>(s.type!=='Unique'||state.includeUnique!==false&&(uniqueEnabled(state,c.id,c.rarity)||s.zeroVariant))&&(s.trigger!=='entry'||entryUses!==0)).map(s=>s.type==='Unique'&&!uniqueEnabled(state,c.id,c.rarity)?{...s,...s.zeroVariant}:s).map(s=>({...s,...(overrides[s.id]||{}),original:s,overridden:!!overrides[s.id],...(s.trigger==='entry'&&entryUses!==undefined?{entryUses}:{})}));
  const selective=rows.some(s=>s.type==='Active'&&s.targetMode==='selective'&&s.tags.includes('dream_hunt'));
  return rows.map(s=>{
   if(s.trigger==='attack')s.procSources=rows.filter(a=>a.type==='Active'&&a.damageKind==='damage'&&a.tu>0&&(!s.tags.includes('sleep')||a.targetMode==='selective'||a.tags.includes('dream_hunt')));
@@ -399,7 +399,7 @@ function autoTags(character,includeUnique=true){
 }
 function tagsFor(character,state){
  if(!character)return new Set();
- const allowed=new Set(state.tags.map(t=>t.id)),original=autoTags(character,uniqueEnabled(state,character.id)||state.includeUnique!==false&&character.skillRecords?.some(s=>s.zeroVariant)),o=Object.prototype.hasOwnProperty.call(state.overrides,character.id)?state.overrides[character.id]:{};
+ const allowed=new Set(state.tags.map(t=>t.id)),original=autoTags(character,uniqueEnabled(state,character.id,character.rarity)||state.includeUnique!==false&&character.skillRecords?.some(s=>s.zeroVariant)),o=Object.prototype.hasOwnProperty.call(state.overrides,character.id)?state.overrides[character.id]:{};
  const effectiveOriginal=state._entryUses?.[character.id]===0&&character.skillRecords?.length?original.filter(t=>!character.skillRecords.some(s=>s.trigger==='entry'&&s.tags.includes(t))||skillsFor(character,state).some(s=>s.tags.includes(t))):original;
  const result=new Set([...effectiveOriginal,...derivedCapabilities(character,state)].filter(t=>allowed.has(t)));
  for(const t of o.remove||[])result.delete(t);
@@ -462,7 +462,7 @@ function frameFor(state,catalog,ids,cache=new Map(),qualityCache=new Map(),natur
  const count=(tag,side='lineup')=>(side==='opponent'?state.opponents.filter(Boolean):ids).filter(id=>(side==='opponent'?getOpponent(id):get(id)).has(tag)).length;
  const strategy=strategyOf(state);
  const qualityWith=(id,tag,st)=>{const k=entryVariant(st,id)+'|'+tag;if(!qualityCache.has(k)){
-  const q=capabilityAssessment(catalog[id],tag,st).quality;qualityCache.set(k,q==null?1:q);
+  const q=capabilityAssessment(catalog[id],tag,st).quality;qualityCache.set(k,(q==null?1:q)*(combatTag(tag)?damageInvestment(catalog[id],tag,st,qualityCache):1));
  }return qualityCache.get(k);};
  const quality=(id,tag)=>qualityWith(id,tag,state),qualityOpponent=(id,tag)=>qualityWith(id,tag,opponentState);
  const profiles=['balanced','stun','poison','sleep'];
@@ -592,15 +592,17 @@ function policyMeasure(o,ids,frame){
  const count=t=>ids.filter(id=>has(id,t)&&frame.quality(id,t)>0).length;
  const memo=(id,k,fn)=>{const key=entryVariant(frame.state,id)+'|policy:'+k;if(!frame.qualityCache.has(key))frame.qualityCache.set(key,fn());return frame.qualityCache.get(key);};
  let amount,target=o.target, fraction,unit='quality';
- if(o.policy==='sleep_supply'){
+ if(o.id==='cov-opener'){
+  amount=Math.min(target,Math.max(0,...ids.map(id=>objectiveAmount(o,[id],frame))));
+ }else if(o.policy==='sleep_supply'){
   amount=objectiveAmount(o,ids,frame);
-  target=Math.max(target,Math.min(2,count('dream_hunt'))*(o.demandFactor??2));
+  target=frame.comparison?.targets[o.id]??Math.max(target,Math.min(2,count('dream_hunt'))*(o.demandFactor??2));
  }else if(o.policy==='sleep_opener'){
   unit='expected targets';
   amount=ids.reduce((n,id)=>n+(has(id,'sleep')?memo(id,'sleep_opener',()=>Math.max(0,...skillsFor(frame.catalog[id],frame.state).filter(s=>s.tags.includes('sleep')&&s.type==='Active'&&s.damageKind!=='damage'&&resourceLimit(s,p)>0&&castLimit(s,p)>0).map(s=>(capabilityTargets(s,p,'sleep')||0)*(s.chance??100)/100*conditionFactor(s,p)*(s.qualityPercent??100)/100))):0),0);
  }else if(o.policy==='sleep_nuke'){
   unit='nuke quality';
-  const scores=ids.filter(id=>has(id,'dream_hunt')).map(id=>memo(id,'sleep_nuke',()=>Math.max(0,...skillsFor(frame.catalog[id],frame.state).filter(s=>s.tags.includes('dream_hunt')&&s.type==='Active'&&s.damageKind==='damage').map(s=>{const a=assessment(s,p,'dream_hunt');return a.casts>0?impactFor(s,'dream_hunt')*(s.chance??100)/100*(s.qualityPercent??100)/100*exposureFactor(s,p)*Math.min(1,a.casts/2)*Math.pow(Math.max(1,a.targetsResolved||1),.25):0;})))).sort((a,b)=>b-a);
+  const scores=ids.filter(id=>has(id,'dream_hunt')).map(id=>investmentFactor(frame.catalog[id],frame.state,frame.qualityCache)*memo(id,'sleep_nuke',()=>Math.max(0,...skillsFor(frame.catalog[id],frame.state).filter(s=>s.tags.includes('dream_hunt')&&s.type==='Active'&&s.damageKind==='damage').map(s=>{const a=assessment(s,p,'dream_hunt');return a.casts>0?impactFor(s,'dream_hunt')*(s.chance??100)/100*(s.qualityPercent??100)/100*exposureFactor(s,p)*Math.min(1,a.casts/2)*Math.pow(Math.max(1,a.targetsResolved||1),.25):0;})))).sort((a,b)=>b-a);
   amount=(scores[0]||0)+(scores[1]||0)*(o.tailPercent??35)/100;
   fraction=amount/target; // preserve the multiplier advantage even beyond target
  }else if(!o.tags.length||o.policy==='sleep_limit'){
@@ -608,7 +610,7 @@ function policyMeasure(o,ids,frame){
  }else if(o.policy==='poison_targets'){
   unit='expected applications';amount=total('poison')*p.horizon/160;
  }else if(o.policy==='stun_payoff'){
-  unit='Time Strike users';amount=count('time_strike');
+  unit='investment-adjusted Time Strike users';amount=ids.filter(id=>has(id,'time_strike')&&frame.quality(id,'time_strike')>0).reduce((n,id)=>n+investmentFactor(frame.catalog[id],frame.state,frame.qualityCache),0);
   const pressure=total('stun_repeatable'),second=Math.min(1,Math.max(0,pressure-1.2)/.6);
   fraction=Math.min(1,amount/target)+Math.min(1,Math.max(0,amount-target))*second*(o.tailPercent??20)/100;
  }
@@ -617,10 +619,11 @@ function policyMeasure(o,ids,frame){
 }
 function coverageRows(state,catalog,frame=frameFor(state,catalog,state.squad.filter(Boolean))){
  const rows=(state.objectives||[]).map(o=>{
-  const strength=o.enabled?conditionStrength(o.condition,frame):0,active=strength>0,amount=objectiveAmount(o,frame.ids,frame);
+  const freezeDemand=!!(o.demandTag||o.untilCovered||o.condition?.clauses?.some(c=>c.side!=='opponent'));
+  const strength=frame.comparison?.gates?.[o.id]?.strength??(o.enabled?conditionStrength(o.condition,frame):0),active=strength>0,amount=objectiveAmount(o,frame.ids,frame);
   const demand=o.demandTag?frame.ids.reduce((n,id)=>n+(frame.get(id).has(o.demandTag)?((o.demandMetric||'quality')==='count'?1:frame.quality(id,o.demandTag)):0),0):0;
-  const target=Math.max(o.target,demand*(o.demandFactor??1)),special=policyMeasure(o,frame.ids,frame);
-  return {id:o.id,name:o.name,active,amount,target,...special,policy:o.policy||'',demandTag:o.demandTag||'',demand,demandFactor:o.demandFactor??1,demandMetric:o.demandMetric||'quality',tailPercent:o.tailPercent||0,strength,weight:o.weight,metric:o.metric,untilCovered:o.untilCovered||'',points:0};
+  const target=frame.comparison?.targets[o.id]??Math.max(o.target,demand*(o.demandFactor??1)),special=policyMeasure(o,frame.ids,frame);
+  return {id:o.id,name:o.name,active,freezeDemand,amount,target,...special,policy:o.policy||'',demandTag:o.demandTag||'',demand,demandFactor:o.demandFactor??1,demandMetric:o.demandMetric||'quality',tailPercent:o.tailPercent||0,strength,weight:o.weight*(o.id==='cov-opener'?.30:o.id==='role-sustain'?1.20:1),metric:o.metric,untilCovered:o.untilCovered||'',points:0};
  });
  // One-level dependency: a helper objective only operates while its linked
  // primary goal is active and below the effective quality/count target.
@@ -628,7 +631,9 @@ function coverageRows(state,catalog,frame=frameFor(state,catalog,state.squad.fil
  // for each candidate.
  const byId=new Map(rows.map(r=>[r.id,r]));
  for(const row of rows){
-  if(row.active&&row.untilCovered){
+  if(frame.comparison?.gates?.[row.id]){
+   row.active=frame.comparison.gates[row.id].active;
+  }else if(row.active&&row.untilCovered){
    const goal=byId.get(row.untilCovered);
    if(!goal?.active||goal.untilCovered||goal.amount+1e-9>=goal.target){
     row.active=false;row.inactiveReason=goal?.active&&!goal.untilCovered?'Linked goal already covered':'Linked goal inactive';
@@ -642,8 +647,8 @@ function coverageRows(state,catalog,frame=frameFor(state,catalog,state.squad.fil
 function objectiveHits(id,state,frame,rows){
  return (state.objectives||[]).flatMap((o,i)=>{
   const row=rows[i];if(!row.active)return [];
-  const special=policyMeasure(o,[...frame.ids,id],frame),added=special?special.amount-row.amount:objectiveAmount(o,[id],frame),after=(special?.fraction??coverageFraction(row.amount+added,row.target,row.tailPercent))*o.weight*frame.coverage*row.strength*row.roleFactor,weight=after-row.points;
-  return Math.abs(weight)>1e-9?[{ruleId:o.id,label:o.name,direction:'coverage',scope:'coverage',other:id,a:o.tags.join(' / '),b:'',weight,baseWeight:o.weight,repeatMode:'off',before:row.amount,after:row.amount+added,target:row.target,metric:o.metric,unit:row.unit,roleFactor:row.roleFactor,archetypeFactor:row.strength,tailPercent:row.tailPercent}]:[];
+  const special=policyMeasure(o,[...frame.ids,id],frame),added=special?special.amount-row.amount:objectiveAmount(o,[id],frame),after=(special?.fraction??coverageFraction(row.amount+added,row.target,row.tailPercent))*row.weight*frame.coverage*row.strength*row.roleFactor,weight=after-row.points;
+  return Math.abs(weight)>1e-9?[{ruleId:o.id,label:o.name,direction:'coverage',scope:'coverage',other:id,a:o.tags.join(' / '),b:'',weight,baseWeight:row.weight,repeatMode:'off',before:row.amount,after:row.amount+added,target:row.target,metric:o.metric,unit:row.unit,roleFactor:row.roleFactor,archetypeFactor:row.strength,tailPercent:row.tailPercent}]:[];
  });
 }
 // Role demand is based on actual delivered capability, not the number of tags.
@@ -653,9 +658,35 @@ function roleForTag(t){
  for(const [family,tags] of Object.entries(supportFamilies))if(tags.some(x=>t===x||t.startsWith(x+'_'))||family==='stun'&&t.startsWith('stun_'))return family;
  return null;
 }
+// Damage investment is independent of the value of applying statuses, healing,
+// protection, or other reliable low-stat utility.
+function combatTag(t){return ['carry','protect_carry','protect_burst','all_enemy_damage','selective_damage','selective_multi_damage','sacrifice_damage'].includes(t)||carryDamageTags.some(x=>t===x||t.startsWith(x+'_'));}
+function investmentFactor(c,state,cache=new Map()){
+ if(!c)return 1;
+ const key=entryVariant(state,c.id)+'|investment';
+ if(cache.has(key))return cache.get(key);
+ let factor=1;
+ if(c.rarity==='R')factor=.20;
+ else if(c.rarity==='SR')factor=.40;
+ else if(c.rarity==='SSR'&&c.skillRecords?.length){
+  const tags=tagsFor(c,state);
+  const raw=independentCarryQuality(c,state);
+  const payoff=tags.has('carry')?(capabilityAssessment(c,'carry',state).quality||0):0;
+  const protect=tags.has('protect_carry')?(capabilityAssessment(c,'protect_carry',state).quality||0):0;
+  // Conditional specialists also qualify; they need not be solo carries.
+  factor=tags.has('investment_carry_high')?1:tags.has('investment_carry_low')?.55:Math.max(raw,payoff,protect)>=.65?1:.55;
+ }
+ cache.set(key,factor);return factor;
+}
+function damageInvestment(c,tag,state,cache){
+ // The sole exception is the playable Polanche's actual Big Bomb, not a
+ // blanket R carry exemption or a boss with a similar localized name.
+ if(c?.id==='BearAltR'&&['all_enemy_damage','sacrifice_damage'].includes(tag)&&skillsFor(c,state).some(s=>s.sacrifice&&s.damageMultiplier>=10&&s.targets==='all'))return 1;
+ return investmentFactor(c,state,cache);
+}
 function independentFor(id,frame){
  const k=entryVariant(frame.state,id)+'|independent',cache=frame.independentCache??=new Map();
- if(!cache.has(k))cache.set(k,independentCarryQuality(frame.catalog[id],frame.state));
+ if(!cache.has(k))cache.set(k,independentCarryQuality(frame.catalog[id],frame.state)*investmentFactor(frame.catalog[id],frame.state,frame.qualityCache));
  return cache.get(k);
 }
 function rolePressure(frame,ids=frame.ids){
@@ -705,7 +736,7 @@ function rawHits(id,state,catalog,allies,frame,context=false){
   if(!r.enabled||r.weight===0||!archetypeFactor)continue;
   if(r.stopWhenCovered){
    const goal=(frame.ruleCoverageRows??=coverageRows(state,catalog,frame)).find(o=>o.id===r.stopWhenCovered);
-   if(goal?.active&&goal.amount+1e-9>=goal.target)continue;
+   if(frame.comparison?.covered?.[r.stopWhenCovered]??(goal?.active&&goal.amount+1e-9>=goal.target))continue;
   }
   const add=(direction,other,reversed=false)=>{
    const mode=r.repeatMode||'off',recipient=direction==='ally_to_candidate'||direction==='individual'?id:other,source=reversed?other:id;
@@ -717,6 +748,10 @@ function rawHits(id,state,catalog,allies,frame,context=false){
    if(qm==='both')factor=Math.sqrt(frame.quality(source,r.a)*recipientQuality);
    // Same-tag symmetric matches have no source; average directions.
    if(direction==='shared'&&qm!=='off')factor=Math.sqrt(frame.quality(id,r.a)*frame.quality(other,r.a));
+   if(r.weight>0&&!isFlatPresenceRule(r)){
+    if(combatTag(r.a)&&!['source','both'].includes(qm))factor*=damageInvestment(catalog[source],r.a,state,frame.qualityCache);
+    if(r.scope==='ally'&&combatTag(r.b)&&!['recipient','both'].includes(qm))factor*=damageInvestment(catalog[recipient],r.b,state,frame.qualityCache);
+   }
    factor=Math.min(2,factor);const stage=r.scope==='ally'&&r.weight>0?frame.synergy:1,roleFactor=ruleRoleFactor(r,frame,direction,context),base=r.weight*factor*stage*archetypeFactor*roleFactor;
    hits.push({ruleId:r.id,label:r.name,scope:r.scope,other,weight:base,baseWeight:base,ruleWeight:r.weight,qualityFactor:factor,stageFactor:stage,roleFactor,archetypeFactor,a:r.a,b:r.b,reversed,direction,
     repeatMode:mode,repeatPercent:((r.a==='tu_increase'&&r.b==='time_strike'&&mode==='payoff')? (r.repeatPercent??50)*Math.min(1,Math.max(0,frame.ids.reduce((n,x)=>n+(frame.get(x).has('stun_repeatable')?frame.quality(x,'stun_repeatable'):0),0)-1.2)/.6):r.repeatPercent??50),repeatKey:group,recipient});
@@ -757,9 +792,54 @@ function applyRepeats(hits,previous=[]){
  return hits;
 }
 const knownColor=c=>['Water','Fire','Earth'].includes(c?.element)?c.element:null;
+function diversityValues(ids,catalog,frame){
+ const colorCount=xs=>new Set(xs.map(id=>knownColor(catalog[id])).filter(Boolean)).size;
+ const carries=ids.filter(id=>catalog[id]?.rarity==='SSR'&&investmentFactor(catalog[id],frame.state,frame.qualityCache)===1&&
+  Math.max(independentFor(id,frame),frame.get(id).has('carry')?frame.quality(id,'carry'):0,frame.get(id).has('protect_carry')?frame.quality(id,'protect_carry'):0)>=.65);
+ const n=colorCount(ids),m=colorCount(carries),weight=frame.strategy.colorDiversityWeight||0;
+ // A second color helps; the third is only a small tie-breaker. Carry
+ // diversity is worth more than general color diversity.
+ return [weight*(n>=2?.35:0)+weight*(n>=3?.05:0),weight*(m>=2?.65:0)+weight*(m>=3?.025:0)];
+}
 function diversityHits(id,catalog,allies,frame){
- const element=knownColor(catalog[id]),known=allies.map(x=>knownColor(catalog[x])).filter(Boolean),weight=frame.strategy.colorDiversityWeight||0;
- return weight&&element&&known.length&&!known.includes(element)?[{ruleId:'color-diversity',label:'New lineup color',direction:'diversity',scope:'diversity',other:id,element,weight,baseWeight:weight,repeatMode:'off'}]:[];
+ const before=diversityValues(allies,catalog,frame),after=diversityValues([...allies,id],catalog,frame);
+ return ['Lineup color diversity','Carry color diversity'].flatMap((label,i)=>{
+  const weight=after[i]-before[i];return weight>1e-9?[{ruleId:i?'carry-color-diversity':'color-diversity',label,direction:'diversity',scope:'diversity',other:id,element:knownColor(catalog[id]),weight,baseWeight:weight,repeatMode:'off'}]:[];
+ });
+}
+// Sacrifice is an acceleration of an already-selected reinforcement, not
+// an extra entry slot. Value depends on a useful entry actually available.
+function bombValues(ids,frame){
+ const p=frame.strategy,meta=id=>{
+  const key=entryVariant(frame.state,id)+'|bombmeta';
+  if(!frame.qualityCache.has(key)){
+   const skills=skillsFor(frame.catalog[id],frame.state);
+   const bombs=skills.filter(s=>s.sacrifice&&s.type==='Active'&&resourceLimit(s,p)>0&&castLimit(s,p)>0);
+   const reliability=Math.max(0,...bombs.map(s=>clamp01((s.chance??100)/100)*conditionFactor(s,p)*(s.qualityPercent??100)/100));
+   const entry=Math.max(0,...skills.filter(s=>s.trigger==='entry').map(s=>Math.max(0,...s.tags.map(t=>assessment(s,p,t).qualityOpportunities||0))));
+   frame.qualityCache.set(key,{reliability,entry,big:id==='BearAltR'&&bombs.some(s=>s.damageMultiplier>=10&&s.targets==='all')});
+  }
+  return frame.qualityCache.get(key);
+ };
+ const bombs=ids.filter(id=>meta(id).reliability>0);
+ const acceleration=Math.max(0,...bombs.map(id=>2*meta(id).reliability*Math.min(1,Math.max(0,...ids.filter(x=>x!==id).map(x=>meta(x).entry))/.8)));
+ let sweep=0;
+ if(bombs.includes('BearAltR')&&meta('BearAltR').big){
+  const others=ids.filter(id=>id!=='BearAltR');
+  const q=(id,t)=>frame.get(id).has(t)?frame.quality(id,t):0;
+  const wide=others.reduce((n,id)=>n+Math.max(q(id,'all_enemy_damage'),q(id,'selective_multi_damage')),0);
+  const finish=others.reduce((n,id)=>n+Math.max(q(id,'endure_counter'),q(id,'endure_followup')),0);
+  // Big Bomb forces Endure / removes fragile targets, not an Endure bypass.
+  // It is strongest when broad damage or follow-up capability is missing.
+  sweep=meta('BearAltR').reliability*(3.5*(1-Math.min(1,wide/1.5))+2.5*(1-Math.min(1,finish/1.75)));
+ }
+ return [acceleration,sweep,-1.5*Math.max(0,bombs.length-1)];
+}
+function bombHits(id,frame,allies){
+ const a=bombValues(allies,frame),b=bombValues([...allies,id],frame);
+ return ['Accelerate a useful reinforcement entry','Polanche: broad damage / force Endure','Additional sacrifice opportunity cost'].flatMap((label,i)=>{
+  const weight=b[i]-a[i];return Math.abs(weight)>1e-9?[{ruleId:['bomb-entry','polanche-sweep','bomb-overlap'][i],label,direction:'individual',scope:'individual',other:id,weight,baseWeight:weight,repeatMode:'off'}]:[];
+ });
 }
 function independentHits(id,state,catalog,allies,frame){
  const roleFactor=roleMultiplier('carry',frame),weight=independentFor(id,frame)*frame.strategy.independentCarryWeight*roleFactor;
@@ -771,7 +851,7 @@ function scoreCandidateRaw(id,state,catalog,prepared){
  const coverage=prepared?.coverage||coverageRows(state,catalog,frame);
  const incompatible=frame.poisonConflict&&(frame.get(id).has('sleep')||frame.get(id).has('dream_hunt'))||frame.strategy.sleepConflictThresholdPercent>0&&(frame.statusPolicy==='sleep'||(allies.some(x=>frame.get(x).has('sleep'))&&allies.some(x=>frame.get(x).has('dream_hunt'))))&&frame.get(id).has('poison_disruptive')&&frame.poisonPressure+frame.quality(id,'poison_disruptive')>=frame.strategy.sleepConflictThresholdPercent/100;
  const conflict=incompatible?-frame.strategy.sleepConflictPenalty:0;
- const hits=[...applyRepeats(rawHits(id,state,catalog,allies,frame),prior),...objectiveHits(id,state,frame,coverage),...diversityHits(id,catalog,allies,frame),...independentHits(id,state,catalog,allies,frame)];
+ const hits=[...applyRepeats(rawHits(id,state,catalog,allies,frame),prior),...objectiveHits(id,state,frame,coverage),...diversityHits(id,catalog,allies,frame),...bombHits(id,frame,allies),...independentHits(id,state,catalog,allies,frame)];
  if(incompatible)hits.push({ruleId:'sleep-poison-pressure',label:'Sleep conflicts with widespread lineup Poison',direction:'conflict',scope:'conflict',other:id,weight:conflict,baseWeight:conflict,repeatMode:'off',pressure:frame.poisonPressure});
  const sum=direction=>hits.filter(h=>h.direction===direction).reduce((s,h)=>s+h.weight,0);
  const toLineup=sum('candidate_to_ally'),toCandidate=sum('ally_to_candidate'),shared=sum('shared'),counter=sum('candidate_to_enemy'),individual=sum('individual'),objective=sum('coverage'),diversity=sum('diversity');
@@ -803,11 +883,12 @@ function holdFrame(frame,fixed){
  frame.profileRows=frame.profileRows.map(r=>({...r,weight:fixed.profileRows.find(x=>x.id===r.id)?.weight||0}));
  return frame;
 }
-function teamScoreRaw(state,catalog,cache={},fixed=null){
+function teamScoreRaw(state,catalog,cache={},fixed=null,comparison=null){
  const frame=holdFrame(frameFor(state,catalog,state.squad.filter(Boolean),cache.tags,cache.quality),fixed);
  frame.independentCache=cache.independent??new Map();
+ if(comparison){frame.comparison=comparison;frame.rolePressure=comparison.rolePressure;}
  const hits=applyRepeats(contextHits(state,catalog,frame.ids,frame)),coverage=frame.ruleCoverageRows??coverageRows(state,catalog,frame);
- const seen=[];frame.independentCache=cache.independent??new Map();for(const id of frame.ids){hits.push(...diversityHits(id,catalog,seen,frame).map(h=>({...h,candidate:id})),...independentHits(id,state,catalog,seen,frame).map(h=>({...h,candidate:id})));seen.push(id);}
+ const seen=[];frame.independentCache=cache.independent??new Map();for(const id of frame.ids){hits.push(...diversityHits(id,catalog,seen,frame).map(h=>({...h,candidate:id})),...bombHits(id,frame,seen).map(h=>({...h,candidate:id})),...independentHits(id,state,catalog,seen,frame).map(h=>({...h,candidate:id})));seen.push(id);}
  // The existing recommendation-only widespread Poison guard needs a symmetric
  // whole-lineup equivalent. Each conflicted character is penalized exactly
  // once, even if multiple allies caused the threshold to be crossed.
@@ -815,7 +896,7 @@ function teamScoreRaw(state,catalog,cache={},fixed=null){
  for(const id of conflictMembers){const weight=-frame.strategy.sleepConflictPenalty;hits.push({ruleId:'sleep-poison-pressure',label:'Sleep conflicts with widespread lineup Poison',direction:'conflict',scope:'conflict',other:id,candidate:id,weight,baseWeight:weight,repeatMode:'off',pressure:frame.poisonPressure});}
  const components={ally:0,counter:0,individual:0,diversity:0,conflict:0,coverage:coverage.reduce((n,o)=>n+o.points,0)};
  for(const h of hits){const k=h.scope==='enemy'?'counter':h.scope;if(Object.hasOwn(components,k))components[k]+=h.weight;}
- return {score:hits.reduce((total,h)=>total+h.weight,0)+components.coverage,components,hits,coverage,archetype:frame.archetype,autoContext:frame.autoContext,profileRows:frame.profileRows,axis:frame.axis,statusPolicy:frame.statusPolicy,suppressed:frame.suppressed,poisonPressure:frame.poisonPressure,poisonConflict:frame.poisonConflict,conflictMembers,carryRows:frame.carryRows,rolePressure:rolePressure(frame),anchored:frame.anchored||false};
+ return {score:hits.reduce((total,h)=>total+h.weight,0)+components.coverage,components,hits,coverage,archetype:frame.archetype,autoContext:frame.autoContext,profileRows:frame.profileRows,axis:frame.axis,statusPolicy:frame.statusPolicy,suppressed:frame.suppressed,poisonPressure:frame.poisonPressure,poisonConflict:frame.poisonConflict,conflictMembers,carryRows:frame.carryRows,rolePressure:frame.rolePressure||rolePressure(frame),anchored:frame.anchored||false};
 }
 // Reinforcement opportunity allocation. Only on-entry skills are scoped:
  // revenge, attack procs, active actions, and permanent passives are unchanged.
@@ -861,20 +942,20 @@ function entryPlan(state,catalog,ids,cache=entryCache(),fixed=null,scoreAllocati
 // A full awakening is a per-character budget. Only actual Unique families
 // compete; all active/passive skills remain available. Exact small-subset
 // search, jointly with the existing reinforcement allocation.
-function allocationPlan(state,catalog,ids,cache=entryCache(),fixed=null,evaluate=null){
- const eligible=ids.filter(id=>catalog[id]?.skillRecords?.some(s=>s.type==='Unique')),budget=awakeningBudget(state),n=Math.min(budget,eligible.length);
+function allocationPlan(state,catalog,ids,cache=entryCache(),fixed=null,evaluate=null,comparison=null){
+ const uniqueIds=ids.filter(id=>catalog[id]?.skillRecords?.some(s=>s.type==='Unique')),free=state.includeUnique===false?[]:uniqueIds.filter(id=>['R','SR'].includes(catalog[id].rarity)),eligible=uniqueIds.filter(id=>!['R','SR'].includes(catalog[id].rarity)),budget=awakeningBudget(state),n=Math.min(budget,eligible.length);
  const scoped={...state,squad:ids};
  // Candidate comparisons share the current strategy. Completed teams use their own fit.
  const reference=fixed||{};
  entryCache(cache);
  let best=null,bestScore=-Infinity;
  function consider(selected){
-  const awake=withAwakening(scoped,selected,ids);
-  const awakeningPlan={budget,selected: selected.slice(),eligible};
+  const awake=withAwakening(scoped,[...selected,...free],ids);
+  const awakeningPlan={budget,selected: [...selected,...free],paid: selected.slice(),free,eligible};
   const scores=new Map();
   function value(entry){
    if(evaluate)return evaluate(awake,entry,awakeningPlan);
-   if(!scores.has(entry))scores.set(entry,teamScoreRaw(withEntries(awake,entry,ids),catalog,cache));
+   if(!scores.has(entry))scores.set(entry,teamScoreRaw(withEntries(awake,entry,ids),catalog,cache,null,comparison));
    return scores.get(entry).score;
   }
   const entry=entryPlan(awake,catalog,ids,cache,reference,value),score=value(entry);
@@ -886,8 +967,11 @@ function allocationPlan(state,catalog,ids,cache=entryCache(),fixed=null,evaluate
  }
  choose(0,[]);return best;
 }
-function teamScore(state,catalog,cache={}){
- entryCache(cache);const ids=state.squad.filter(Boolean),plan=allocationPlan(state,catalog,ids,cache);
+function swapReference(before){
+ return {rolePressure:before.rolePressure,targets:Object.fromEntries(before.coverage.filter(o=>o.demandTag||o.policy==='sleep_supply').map(o=>[o.id,o.target])),gates:Object.fromEntries(before.coverage.filter(o=>o.freezeDemand).map(o=>[o.id,{active:o.active,strength:o.strength}])),covered:Object.fromEntries(before.coverage.map(o=>[o.id,o.active&&o.amount+1e-9>=o.target]))};
+}
+function teamScore(state,catalog,cache={},comparison=null){
+ entryCache(cache);const ids=state.squad.filter(Boolean),plan=allocationPlan(state,catalog,ids,cache,null,null,comparison);
  const result=plan.result;
  return {...result,entryPlan:plan.entryPlan,awakeningPlan:plan.awakeningPlan};
 }
@@ -907,10 +991,12 @@ function scoreCandidate(id,state,catalog,prepared){
   const unchanged=allies.every(x=>(before.entryPlan.uses[x]||0)===(plan.uses[x]||0)&&uniqueEnabled(current,x)===uniqueEnabled(projected,x));
   const frame=holdFrame(frameFor(projected,catalog,allies,cache.tags,cache.quality),fixed);
   frame.independentCache=cache.independent;
+  frame.comparison=swapReference(baseline);
+  frame.rolePressure=fixed.rolePressure||(fixed.rolePressure=rolePressure(fixed));
   const result=scoreCandidateRaw(id,projected,catalog,{frame,prior:contextHits(projected,catalog,allies,frame),coverage:coverageRows(projected,catalog,frame)});
   result.entryPlan=plan;result.entryBefore=before.entryPlan;result.awakeningPlan=awaken;result.awakeningBefore=before.awakeningPlan;
   if(!unchanged){
-   const next=teamScoreRaw(projected,catalog,cache,fixed),adjustment=next.score-baseline.score;
+   const next=teamScoreRaw(projected,catalog,cache,fixed,swapReference(baseline)),adjustment=next.score-baseline.score;
    if(Math.abs(adjustment)>1e-9){
     result.hits.push({ruleId:'allocation-reallocation',label:'Awakening / reinforcement reallocation',direction:'individual',scope:'individual',other:id,a:'',b:'',weight:adjustment,baseWeight:adjustment,ruleWeight:adjustment,qualityFactor:1,stageFactor:1,archetypeFactor:1,repeatMode:'off',entryAdjustment:true});
     result.individual+=adjustment;result.score+=adjustment;
@@ -927,9 +1013,9 @@ function scoreCandidate(id,state,catalog,prepared){
  }
  return result;
 }
-// A swap uses the same full-team objective as the displayed context score.
-// Re-evaluate conditions, fit, coverage, repeat groups and opponent rules for
-// all six resulting cards; the outgoing card is never an ally in that score.
+// Compare full-team capability under the original squad's role prices and
+// demand targets. Re-evaluate real coverage, conditions, fit and allocations;
+// the outgoing card is never an ally. A fresh live score can differ.
 const SWAP_EPSILON=1e-8;
 function fullLineup(state,catalog){
  return state.squad.length===6&&state.squad.every(id=>id&&catalog[id])&&new Set(state.squad).size===6;
@@ -955,14 +1041,14 @@ function rankSwaps(catalog,state,filter={}){
  const empty={rows:[],baseline:null,evaluated:0,poolSize:0,slots:0,blockedPositive:0,valid:true};
  if(!fullLineup(state,catalog))return {...empty,valid:false};
  const cache={tags:new Map(),quality:new Map(),independent:new Map()},get=id=>{if(!cache.tags.has(id))cache.tags.set(id,tagsFor(catalog[id],state));return cache.tags.get(id);};
- const before=teamScore(state,catalog,cache),pool=Object.values(catalog).filter(c=>candidateMatches(c,state,filter,get));
+ const before=teamScore(state,catalog,cache),comparison=swapReference(before),pool=Object.values(catalog).filter(c=>candidateMatches(c,state,filter,get));
  const core=liveCore(state,catalog),anchor=core.anchor,origin=core.origin,locked=new Set(core.locked||[]);
  const slots=state.squad.map((id,slot)=>({id,slot})).filter(x=>!locked.has(x.id)&&(filter.slot==null||filter.slot===x.slot));
  const rows=[];let evaluated=0,blockedPositive=0,blockedCore=0;
  for(const {id:outgoing,slot} of slots){
   for(const c of pool){
    const squad=state.squad.slice();squad[slot]=c.id;
-   const after=teamScore({...state,squad},catalog,cache);evaluated++;
+   const after=teamScore({...state,squad},catalog,cache,comparison);evaluated++;
    if(core.mode!=='pivot'&&anchor.length>=3){
     const fixed=frameFor(withEntries(withAwakening(state,before.awakeningPlan.selected,state.squad),before.entryPlan,state.squad),catalog,anchor,cache.tags,cache.quality,true);
     const required=fixed.profileRows.filter(r=>['sleep','poison','stun','balanced'].includes(r.id)&&r.weight>=.65&&r.eligible&&r.fit>=35);
@@ -986,5 +1072,5 @@ function rankSwaps(catalog,state,filter={}){
  return {rows,baseline:before.score,evaluated,poolSize:pool.length,slots:slots.length,blockedPositive,blockedCore,valid:true};
 }
 
-return {buildCatalog,liveCore,entryPlan,allocationPlan,awakeningBudget,rolePressure,roleMultiplier,independentCarryQuality,independentCarryAssessment,exposureFactor,turnCarryFactor,skillMagnitude,impactFor,mainCarrySkill,sustainedProtectQuality,autoTags,tagsFor,scoreCandidate,rank,rankSwaps,teamScore,compareSwap,SWAP_EPSILON,roleMap,investmentGroups,investmentIds,capabilityIds,reservedIds,normalizeRules,isFlatPresenceRule,makeFlatPresenceRule,skillsFor,assessment,capabilityAssessment,strategyOf,frameFor,conditionMatches,conditionStrength,coverageFraction,coverageRows,archetypes,derivedCapabilities,skillCapabilities};
+return {buildCatalog,liveCore,entryPlan,allocationPlan,awakeningBudget,rolePressure,roleMultiplier,independentCarryQuality,independentCarryAssessment,exposureFactor,turnCarryFactor,skillMagnitude,impactFor,mainCarrySkill,sustainedProtectQuality,autoTags,tagsFor,scoreCandidate,rank,rankSwaps,teamScore,swapReference,investmentFactor,compareSwap,SWAP_EPSILON,roleMap,investmentGroups,investmentIds,capabilityIds,reservedIds,normalizeRules,isFlatPresenceRule,makeFlatPresenceRule,skillsFor,assessment,capabilityAssessment,strategyOf,frameFor,conditionMatches,conditionStrength,coverageFraction,coverageRows,archetypes,derivedCapabilities,skillCapabilities};
 });

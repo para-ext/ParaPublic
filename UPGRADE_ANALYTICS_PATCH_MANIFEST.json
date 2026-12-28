@@ -1,0 +1,25 @@
+{
+  "version": "10.1",
+  "patchFrom": "10",
+  "added": [
+    "upgrade_analytics.js",
+    "UPGRADE_ANALYTICS_GUIDE.md"
+  ],
+  "changed": [
+    "README.md",
+    "app.js",
+    "banners.html",
+    "index.html",
+    "planner_controls.js",
+    "recommender.html",
+    "ruins.html",
+    "styles.css",
+    "upgrade_cost.css",
+    "upgrade_cost.html",
+    "upgrade_cost.js",
+    "upgrade_cost_ui.js",
+    "war.html",
+    "workspace.html",
+    "workspace_ui.js"
+  ]
+}

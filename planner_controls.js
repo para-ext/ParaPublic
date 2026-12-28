@@ -117,5 +117,8 @@ function highlight(el){try{el.select();}catch(_){/* Some user agents do not impl
 if(typeof document!=='undefined')document.addEventListener('focusin',e=>{if(numeric(e.target))highlight(e.target);});
 if(typeof document!=='undefined')document.addEventListener('pointerdown',e=>{firstPointer=numeric(e.target)&&document.activeElement!==e.target?e.target:null;});
 if(typeof document!=='undefined')document.addEventListener('click',e=>{if(firstPointer===e.target){highlight(e.target);firstPointer=null;}});
-window.ParanoizePlannerControls={create};
+function potentialPercent(value,max){return max>0?Math.round(Number(value)/max*10000)/100:0;}
+function potentialRaw(percent,max){return Math.round(Math.max(0,Math.min(100,Number(percent)||0))*max/100);}
+function potentialPercentField(value,max,attrs,disabled=false){return '<label class="potentialPercentField">Potential (% of leader cap)<input type="number" min="0" max="100" step="0.01" value="'+potentialPercent(value,max)+'" '+attrs+(disabled?' disabled':'')+'><small>Maximum: '+Number(max).toLocaleString('en-US')+'</small></label>';}
+window.ParanoizePlannerControls={create,potentialPercent,potentialRaw,potentialPercentField};
 })();

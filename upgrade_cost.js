@@ -71,15 +71,19 @@ function potentialGain(current,max,tonic){
 }
 function potential(db,data,id,leader,start,end,method='mixed'){
  const max=maxPotential(db,id,leader);range(start,end,max,0);if(!['mixed','C','B','A','S'].includes(method))throw Error('Invalid training method');
- const r=result();let cur=start,group=null,attempts=0;
+ const r=result();let cur=start,group=null,attempts=0;const analyticsSteps=[]; let bucket=null; const interval=Math.max(1,Math.ceil((end-start)/60));
  function flush(){if(group){push(r,group.tonic+' training · '+group.from.toLocaleString('en-US')+' → '+cur.toLocaleString('en-US')+' ('+group.count.toLocaleString('en-US')+' attempts)',group.cost);group=null}}
  while(cur<end){let t=method;if(t==='mixed')t=cur/max<0.15?'C':cur/max<0.25?'B':'A';
   const n=potentialGain(cur,max,t);if(n<=0)break;
   if(!group||group.tonic!==t){flush();group={tonic:t,from:cur,count:0,cost:{}}}
   group.count++;attempts++;for(const [k,v] of Object.entries(data.potentialTrainingCosts[t]))add(group.cost,k,v);
+  if(!bucket)bucket={from:cur,cost:{}};
+  for(const [k,v] of Object.entries(data.potentialTrainingCosts[t]))add(bucket.cost,k,v);
   cur=Math.min(max,cur+n);
+  bucket.to=cur; if(cur-bucket.from>=interval||cur>=end){bucket.label=bucket.from.toLocaleString('en-US')+' → '+cur.toLocaleString('en-US');analyticsSteps.push(bucket);bucket=null;}
  }
- flush();r.potential={maximum:max,start,target:end,achieved:cur,attempts,method,leader,complete:cur>=end};
+ if(bucket){bucket.label=bucket.from.toLocaleString('en-US')+' → '+cur.toLocaleString('en-US');analyticsSteps.push(bucket);}
+ flush();r.analyticsSteps=analyticsSteps;r.potential={maximum:max,start,target:end,achieved:cur,attempts,method,leader,complete:cur>=end};
  r.estimatedResources=Object.keys(r.totals);r.notes.push('Potential gains diminish with current Potential / maximum Potential. Costs simulate one attempt at a time; batch rounding and final cap are not independently verified. Totals use whole attempts, so the achieved value can exceed the target.');
  if(method==='mixed')r.notes.push('Mixed plan uses C below 15%, B below 25%, then A. It is a simple full-value-first policy, not an inventory optimizer.');
  if(cur<end)r.notes.push('This tonic cannot reach the selected target. Only the reachable portion is included.');
