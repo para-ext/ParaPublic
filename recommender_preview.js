@@ -24,7 +24,7 @@ function skillsFor(id,db,reference,intel){
    const last=members.at(-1),lastA=reference.abilities?.[last],lastX=intelSkills[last];
    rows.push({
     id:familyId,name:f?.name?.trim()||a?.name?.trim()||familyId,type,
-    priority:x?.priority??null,tu:x?.tu??a?.data?.TUCost??null,
+    priority:x?.priority??null,tu:x?.tu??a?.data?.TUCost??null,resourceData:a?.data,lastResourceData:lastA?.data,
     target:x?.targeting||'',preferences:x?.preferences||[],requirements:x?.requirements||[],
     description:x?.description||f?.description||a?.description||f?.summary||'Description not recovered.',
     source:x?.descriptionSource||'Cached skill definition',
@@ -39,28 +39,31 @@ function skillsFor(id,db,reference,intel){
  }
  return result;
 }
-function markup(id,db,reference,intel,localization,art,sections){
+function markup(id,db,reference,intel,localization,art,sections,engine,catalogCharacter,roleReason){
  const mon=db.Monster?.[id];if(!mon)return '<p>Character reference unavailable.</p>';
  const title=localization?.characters?.[id]?.displayName||id;
  const icon=art?.icons?.Character?.[sections?.bossPortraits?.[id]||id];
  const color=({Water:'Yellow',Fire:'Purple',Earth:'Green'})[mon.Element]||mon.Element;
- const rows=skillsFor(id,db,reference,intel);
+ const rows=skillsFor(id,db,reference,intel);const E=engine,byId=new Map((catalogCharacter?.skillRecords||[]).map(s=>[s.id,s]));
+ const skillLabel=x=>E&&byId.has(x.id)?'<span class="kitBadge kitSkill">'+esc(E.skillClassLabels[E.classifySkill(byId.get(x.id))])+'</span>':'';
  const groups=['Active','Passive','Unique'].map(type=>{
   const items=rows.filter(x=>x.type===type);if(!items.length)return '';
   return '<section class="recPreviewGroup"><h4>'+esc(type==='Unique'?'Awakening':type)+' skills</h4>'+items.map(x=>{
    const priority=x.priority!=null?'AI '+x.priority:type==='Active'?'AI unknown':'Triggered';
-   const meta=[x.tu!=null?x.tu+' TU':'',x.level>1?'Unlock Lv. '+x.level:'',x.target].filter(Boolean).join(' · ');
+   const resource=E?.skillResourceSummary?.(x.type,x.resourceData,x.description)??(x.type==='Active'?'MP / use limit not recovered':'No MP cost · Passive / triggered');
+   const meta=[x.tu!=null?x.tu+' TU':'',resource,x.level>1?'Unlock Lv. '+x.level:'',x.target].filter(Boolean).join(' · ');
    const aw=x.firstAwakening!=null?'Awakening '+x.firstAwakening+': ':'';
    const pref=x.preferences.filter(p=>!/^No explicit /i.test(p));
-   return '<div class="recPreviewSkill"><div class="recPreviewSkillHead"><strong>'+esc(x.name)+'</strong><span class="recPreviewPriority '+(x.priority==null?'muted':'')+'">'+esc(priority)+'</span></div>'+
+   return '<div class="recPreviewSkill"><div class="recPreviewSkillHead"><strong>'+esc(x.name)+'</strong>'+skillLabel(x)+'<span class="recPreviewPriority '+(x.priority==null?'muted':'')+'">'+esc(priority)+'</span></div>'+
     (meta?'<div class="recPreviewMeta">'+esc(meta)+'</div>':'')+
     '<p>'+esc(aw+x.description)+'</p>'+
-    (x.lastAwakening!=null&&x.lastDescription&&x.lastDescription!==x.description?'<p class="recPreviewAwakening">'+esc('Awakening '+x.lastAwakening+': '+x.lastDescription)+'</p>':'')+
+    (x.lastAwakening!=null&&x.lastDescription&&x.lastDescription!==x.description?'<p class="recPreviewAwakening">'+esc('Awakening '+x.lastAwakening+': '+x.lastDescription)+(E?.skillResourceSummary&&E.skillResourceSummary(x.type,x.lastResourceData,x.lastDescription)!==resource?' · '+esc(E.skillResourceSummary(x.type,x.lastResourceData,x.lastDescription)):'')+'</p>':'')+
     (pref.length?'<ul class="recPreviewPreferences">'+pref.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>':'')+
     (x.source==='Recovered English localization'?'':'<div class="recPreviewMeta">'+esc(x.source)+'</div>')+'</div>';
   }).join('')+'</section>';
  }).join('');
  return '<div class="recPreviewHeader">'+(icon?'<img class="recIcon" alt="" src="'+esc(icon)+'">':'')+'<div><strong>'+esc(title)+'</strong><small>'+esc([mon.Rarity,color].filter(Boolean).join(' · '))+'</small></div></div>'+
+ (E&&catalogCharacter?'<p class="recPreviewNote"><strong>Why this role:</strong> '+esc(roleReason||E.presentation(catalogCharacter,E.referenceState()).reason)+'</p>':'')+
  '<p class="recPreviewNote">Lower AI numbers are checked earlier; conditions and field-clear opportunities can override normal order. Triggered skills have no active AI priority.</p>'+
  (groups||'<p>No skill records available.</p>')+'<p class="recPreviewNote">Base capabilities · awakening variants and unlock level apply. Click character for full encyclopedia.</p>';
 }

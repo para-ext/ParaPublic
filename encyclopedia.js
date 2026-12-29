@@ -14,6 +14,23 @@ const isBoss=(t,id)=>t==='Monster'?window.ParanoizeCharacterReference.isBoss(id)
 if(!db||!reference){console.error('Encyclopedia data not loaded');return;}
 const $=q=>document.querySelector(q);
 const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RE=window.ParanoizeRecommender,rc=RE?RE.buildCatalog(db,reference,sections,tr):{},refState=RE?.referenceState(),roleCache=new Map(),skillCache=new Map();
+function roleBadges(id){
+ if(!RE||!rc[id])return '';
+ if(!roleCache.has(id))roleCache.set(id,RE.presentation(rc[id],refState).roles);
+ return '<span class="kitBadges">'+roleCache.get(id).map(t=>'<span class="kitBadge kitRole" data-role="'+h(t.id)+'">'+h(t.label)+'</span>').join('')+'</span>';
+}
+function skillBadge(id){
+ if(!RE)return '';
+ if(!skillCache.has(id)){
+  const f=reference.abilityFamilies?.[id],skill=(f?.usedBy||[]).map(c=>rc[c]?.skillRecords.find(s=>s.id===id)).find(Boolean);
+  if(skill)skillCache.set(id,RE.skillClassLabels[RE.classifySkill(skill)]);
+  else if(f&&f.type!=='Active')skillCache.set(id,'Triggered Effect');
+  else if(f){const a=reference.abilities[f.memberIds[0]],d=a?.data||{},mag=RE.skillMagnitude(a?.description||f.description||'',d,a?.configComponents||[]);skillCache.set(id,RE.skillClassLabels[RE.classifySkill({type:f.type,tags:[],damageKind:['Physical','Magical'].includes(d.DamageType)?'damage':'no_damage',spirit:d.SpiritCost||0,useLimit:d.UseLimit||0,tu:d.TUCost,...mag})]);}
+  else skillCache.set(id,'');
+ }
+ const label=skillCache.get(id);return label?'<span class="kitBadge kitSkill">'+h(label)+'</span>':'';
+}
 const number=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:3});
 const statNames={Strength:'Strength',Vitality:'Vitality',WillPower:'Tenacity',Intelligence:'Intelligence',HP:'HP',Atk:'ATK',PAtk:'P ATK',PDef:'P DEF',MAtk:'S ATK',MDef:'S DEF'};
 const attackRole=id=>window.ParanoizeAttackRoles?.[id]||'Unknown attack type';
@@ -61,9 +78,9 @@ function showSkillTip(owner){
  clearTimeout(tipTimer);if(tipOwner===owner&&!skillTip?.hidden)return;
  if(!skillTip){skillTip=document.createElement('div');skillTip.id='encySkillIntelligenceTooltip';skillTip.className='encySkillIntelligenceTooltip';skillTip.setAttribute('role','tooltip');skillTip.hidden=true;document.body.append(skillTip);skillTip.addEventListener('mouseenter',()=>clearTimeout(tipTimer));skillTip.addEventListener('mouseleave',()=>hideSkillTip());}
  if(tipOwner)tipOwner.removeAttribute('aria-describedby');tipOwner=owner;
- const f=abilityFamilies[owner.dataset.encyId];if(!f)return;
- const members=owner.dataset.skillMember?[owner.dataset.skillMember]:f.memberIds;
- skillTip.innerHTML=members.map(id=>`<div class="encyIntelTipVariant">${members.length>1?`<strong>Awakening ${h(reference.abilities[id].awakeningVersion||'')}</strong>`:''}${intelMarkup(id,true)}</div>`).join('');
+ const f=abilityFamilies[owner.dataset.encyId];if(!f&&!owner.hasAttribute('data-ai-general'))return;
+ const members=owner.dataset.skillMember?[owner.dataset.skillMember]:f?.memberIds||[];
+ skillTip.innerHTML=owner.hasAttribute('data-ai-general')?'<div class="encyIntel"><strong>How active skill priority works</strong><p>Lower AI priority numbers are checked earlier. A field-clear opportunity can override this order. The AI checks whether the skill is usable and which targets satisfy its conditions. Select a skill’s question mark for its specific targeting, eligibility, preferences and exceptions.</p></div>':members.map(id=>`<div class="encyIntelTipVariant">${members.length>1?`<strong>Awakening ${h(reference.abilities[id].awakeningVersion||'')}</strong>`:''}${intelMarkup(id,true)}</div>`).join('');
  owner.setAttribute('aria-describedby',skillTip.id);skillTip.hidden=false;skillTip.scrollTop=0;
  const r=owner.getBoundingClientRect(),w=skillTip.offsetWidth,hh=skillTip.offsetHeight;
  const left=r.right+w+12<innerWidth?r.right+8:r.left-w-8>=8?r.left-w-8:Math.max(8,Math.min(innerWidth-w-8,r.left));
@@ -72,12 +89,17 @@ function showSkillTip(owner){
 }
 function delayHideTip(){clearTimeout(tipTimer);tipTimer=setTimeout(hideSkillTip,220);}
 function installSkillTips(){const panel=$('#encyclopediaPanel');const selector='[data-skill-intel]';
+ // Keep right-edge card previews within the viewport without changing document width.
+ const placePreview=e=>{const c=e.target.closest('.encyCard');if(!c)return;const r=c.getBoundingClientRect(),w=Math.min(390,innerWidth*.88);c.style.setProperty('--ency-preview-left',Math.min(0,innerWidth-12-w-r.left)+'px');};
+ panel.addEventListener('pointerover',placePreview);panel.addEventListener('focusin',placePreview);
  panel.addEventListener('pointerover',e=>{const o=e.target.closest(selector);if(o&&e.pointerType!=='touch'){clearTimeout(tipTimer);showSkillTip(o);}});
  panel.addEventListener('pointerout',e=>{const o=e.target.closest(selector);if(o&&!o.contains(e.relatedTarget))delayHideTip();});
  panel.addEventListener('focusin',e=>{const o=e.target.closest(selector);if(o)showSkillTip(o);});
  panel.addEventListener('focusout',e=>{const o=e.target.closest(selector);if(o)delayHideTip();});
+ panel.addEventListener('click',e=>{const o=e.target.closest(selector);if(o){e.preventDefault();showSkillTip(o);}});
+ document.addEventListener('pointerdown',e=>{if(tipOwner&&!tipOwner.contains(e.target)&&!skillTip?.contains(e.target))hideSkillTip();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSkillTip();});
- window.addEventListener('resize',hideSkillTip);window.addEventListener('scroll',()=>{if(tipOwner){const r=tipOwner.getBoundingClientRect();if(r.bottom<=0||r.top>=innerHeight)hideSkillTip();}},{passive:true});
+ window.addEventListener('resize',hideSkillTip);window.addEventListener('scroll',()=>{if(tipOwner)hideSkillTip();},{passive:true});
 }
 
 const effectDefs=reference.skillEffectCategories||{};
@@ -120,7 +142,7 @@ const entries=categoryDefs.flatMap(([t])=>Object.entries(categories[t]||{}).map(
 const byKey=new Map(entries.map(x=>[x.type+':'+x.id,x]));
 // Legacy deep links to a level resolve to its consolidated family.
 for(const e of entries){const ids=e.type==='Gem'?runeGroups[e.data.FamilyName]:e.data.memberIds||[];for(const id of ids)byKey.set(e.type+':'+id,e);}
-let filter={type:'Monster',q:'',color:'',rarity:'',abilities:[],mode:'all',effect:'',trigger:'',visible:72,seeBosses:false,bossKind:'Monster',character:'',stat:''};
+let filter={type:'Monster',q:'',color:'',rarity:'',abilities:[],mode:'all',mechanics:[],visible:72,seeBosses:false,bossKind:'Monster',character:'',stat:''};
 const scopeType=()=>filter.type==='Bosses'?filter.bossKind:filter.type;
 const hasSkillFilters=()=>['Monster','Ability','Buff'].includes(scopeType());
 const skillLibrary=()=>scopeType()==='Buff'?buffFamilies:abilityFamilies;
@@ -150,12 +172,17 @@ function card(e){
  if(e.type==='Ability'||e.type==='Buff'){
    const a=e.data;
    const tags=[...(a.effects||[]).map(t=>effectDefs[t]?.name||t),...(a.triggers||[]).filter(t=>!['active','passive','awakening'].includes(t)).map(t=>triggerDefs[t]?.name||t)];
-   return `<button type="button" class="encyAbilityRow" data-ency-open="${h(e.type)}" data-ency-id="${h(e.id)}" aria-label="View ${h(e.title)} skill details"><div class="encyAbilityEmblem">${e.type==='Ability'&&intelligence(a)?.priority!=null?priorityChip(a):h((a.name||'?')[0])}${e.boss?'<small class="encyBossText">BOSS</small>':''}</div><div class="encyAbilityRowBody"><div class="encyAbilityRowHead"><strong>${h(a.name)}</strong><small>${h(a.type)}${a.versions>1?' · Awakening levels '+`${a.awakeningLevels[0]}–${a.awakeningLevels.at(-1)}`:''} · ${a.usedBy.length} character(s)</small></div><p>${h(e.type==='Ability'?fullDescription(a):a.summary||a.description||'English effect description not available in the cached localization.')}</p>${e.type==='Ability'?sourceLabel(a)+quickIntel(a):''}${tags.length?`<div class="encyMechanicTags">${tags.map(t=>`<span>${h(t)}</span>`).join('')}</div>`:''}</div><span class="encyRowArrow">›</span></button>`;
+   return `<button type="button" class="encyAbilityRow" data-ency-open="${h(e.type)}" data-ency-id="${h(e.id)}" aria-label="View ${h(e.title)} skill details"><div class="encyAbilityEmblem">${e.type==='Ability'&&intelligence(a)?.priority!=null?priorityChip(a):h((a.name||'?')[0])}${e.boss?'<small class="encyBossText">BOSS</small>':''}</div><div class="encyAbilityRowBody"><div class="encyAbilityRowHead"><strong>${h(a.name)}</strong>${e.type==='Ability'?skillBadge(e.id):''}<small>${h(a.type)}${a.versions>1?' · Awakening levels '+`${a.awakeningLevels[0]}–${a.awakeningLevels.at(-1)}`:''} · ${a.usedBy.length} character(s)</small></div><p>${h(e.type==='Ability'?fullDescription(a):a.summary||a.description||'English effect description not available in the cached localization.')}</p>${e.type==='Ability'?sourceLabel(a)+quickIntel(a):''}${tags.length?`<div class="encyMechanicTags">${tags.map(t=>`<span>${h(t)}</span>`).join('')}</div>`:''}</div><span class="encyRowArrow">›</span></button>`;
  }
  const d=e.data,mini=e.type==='Chest'?(d.status==='complete'?'Confirmed odds · '+d.definition.PackageOdds.Payouts.length+' rewards':d.status==='partial'?'Observed rewards only':'Odds not captured'):e.type==='Monster'?`${d.Rarity||''} · ${col[d.Element]?.[0]||d.Element} · ${attackRole(e.id)}`:e.type==='Ability'?`${d.type} · ${d.usedBy?.length||0} character(s)`:e.type==='Buff'?'Buff definition':e.type==='Gem'?`Levels ${d.Level}–${db.Gem[runeGroups[d.FamilyName].at(-1)].Level} · ${statNames[db.BattleStatPresets.GemPresets[e.id]?.Stat]||'Rune'}`:e.type==='Spirit'?`${d.Rarity} · ${statNames[d.Stat]||d.Stat}`:`${d.Rarity||d.Type||''} · ${d.PresetTrack||''}`;
- return `<button type="button" class="encyCard" data-ency-open="${h(e.type)}" data-ency-id="${h(e.id)}" aria-label="View ${h(e.title)} reference page">${icon(e.type,e.id)}<strong>${e.type==='Monster'?color(d.Element):''}${h(e.title)}</strong><small>${h(mini)}</small><div class="encyHover" aria-hidden="true">${preview(e)}</div></button>`;
+ return `<button type="button" class="encyCard" data-ency-open="${h(e.type)}" data-ency-id="${h(e.id)}" aria-label="View ${h(e.title)} reference page">${icon(e.type,e.id)}<strong>${e.type==='Monster'?color(d.Element):''}${h(e.title)}</strong>${e.type==='Monster'?roleBadges(e.id):''}<small>${h(mini)}</small><div class="encyHover" aria-hidden="true">${preview(e)}</div></button>`;
 }
-function familyHasMechanic(f){return (!filter.effect||(f.effects||[]).includes(filter.effect))&&(!filter.trigger||(f.triggers||[]).includes(filter.trigger))}
+const mechanicKey=p=>p.effect+'|'+p.trigger;
+const mechanicMatch=(f,p)=>!!f&&(!p.effect||(f.effects||[]).includes(p.effect))&&(!p.trigger||(f.triggers||[]).includes(p.trigger));
+const hasMechanic=p=>filter.mechanics.some(x=>mechanicKey(x)===mechanicKey(p));
+function toggleMechanic(p){if(!p.effect&&!p.trigger)return;filter.mechanics=hasMechanic(p)?filter.mechanics.filter(x=>mechanicKey(x)!==mechanicKey(p)):[...filter.mechanics,{effect:p.effect,trigger:p.trigger}];}
+function familiesMatchMechanics(families){const checks=filter.mechanics.map(p=>families.some(f=>mechanicMatch(f,p)));return !checks.length||(filter.mode==='any'?checks.some(Boolean):checks.every(Boolean));}
+function familyHasMechanic(f){return !filter.mechanics.length||filter.mechanics.some(p=>mechanicMatch(f,p));}
 function matches(e){
  if(!scopeEntry(e))return false;
  if(filter.q&&!e.search.includes(filter.q)){
@@ -175,11 +202,11 @@ function matches(e){
    if(filter.mode==='any'&&!yes.some(Boolean))return false;
   }else if(!filter.abilities.includes(e.id))return false;
  }
- if(hasSkillFilters()&&(filter.effect||filter.trigger)){
+ if(hasSkillFilters()&&filter.mechanics.length){
   if(e.type==='Monster'){
     const ids=familyIds([...(skillsOf(e.id).Active||[]),...(skillsOf(e.id).Passive||[]),...(skillsOf(e.id).Unique||[])]);
-    if(!ids.some(id=>familyHasMechanic(abilityFamilies[id])))return false;
-  }else if(!familyHasMechanic(e.data))return false;
+    if(!familiesMatchMechanics(ids.map(id=>abilityFamilies[id])))return false;
+  }else if(!familiesMatchMechanics([e.data]))return false;
  }
  return true;
 }
@@ -190,7 +217,7 @@ function renderCategories(){
 }
 function syncScope(){
  const t=scopeType();$('#encySkillFilters').hidden=!hasSkillFilters();$('#encyBossKindField').hidden=filter.type!=='Bosses';$('#encyCharacterField').hidden=!['PostCard','Ability','Buff'].includes(t);$('#encyStatField').hidden=t!=='Spirit';
- $('#encyElement').closest('.field').hidden=t!=='Monster';$('#encyRarity').closest('.field').hidden=t!=='Monster';$('.matchMode').hidden=t!=='Monster';
+ $('#encyElement').closest('.field').hidden=t!=='Monster';$('#encyRarity').closest('.field').hidden=t!=='Monster';$('.matchMode').hidden=!hasSkillFilters();
  $('#encyMechanicTitle').textContent=t==='Monster'?'Find characters by skill mechanics':t==='Buff'?'Filter buffs by mechanic':'Filter skills by mechanic';
  const ids=new Set(entries.filter(scopeEntry).flatMap(e=>e.type==='PostCard'?[e.data.LinkTarget].filter(Boolean):e.data.usedBy||[]));
  const valid=[...ids].filter(id=>db.Monster[id]&&(filter.type==='Bosses'?isBoss('Monster',id):!isBoss('Monster',id))).sort((a,b)=>cName(a).localeCompare(cName(b)));
@@ -198,7 +225,7 @@ function syncScope(){
  $('#encyCharacter').innerHTML='<option value="">All characters</option>'+valid.map(id=>`<option value="${h(id)}">${h(cName(id))}</option>`).join('');$('#encyCharacter').value=filter.character;
  $('#encyStat').value=filter.stat;$('#encyBossKind').value=filter.bossKind;
 }
-function setCategory(t){filter.type=t;filter.abilities=[];filter.effect='';filter.trigger='';filter.color='';filter.rarity='';filter.character='';filter.stat='';filter.visible=72;matchingSkillsExpanded=false;$('#encyElement').value='';$('#encyRarity').value='';$('#encyAbilityInput').value='';$('#encyAbilityOptions').hidden=true;showList();}
+function setCategory(t){filter.type=t;filter.abilities=[];filter.mechanics=[];filter.color='';filter.rarity='';filter.character='';filter.stat='';filter.visible=72;matchingSkillsExpanded=false;$('#encyElement').value='';$('#encyRarity').value='';$('#encyAbilityInput').value='';$('#encyAbilityOptions').hidden=true;showList();}
 function skillMatchMarkup(f, id){
  const tags=(f.effects||[]).map(t=>effectDefs[t]?.name||t);
  const trigger=(f.triggers||[]).filter(x=>!['active','passive','awakening'].includes(x)).map(x=>triggerDefs[x]?.name||x);
@@ -206,14 +233,14 @@ function skillMatchMarkup(f, id){
 }
 function renderEffectGroups(){
  const countFor=id=>Object.entries(skillLibrary()).filter(([k,f])=>f.effects?.includes(id)&&(filter.type==='Bosses'?f.usedBy?.some(mid=>isBoss('Monster',mid)):!isBoss(scopeType()==='Buff'?'Buff':'Ability',k))).length;
- $('#encyEffectGroups').innerHTML=effectGroups.map(group=>`<div class="encyEffectGroup"><h4>${h(group.label)}</h4><div class="encyEffectGroupChips">${group.ids.map(id=>{const d=effectDefs[id];if(!d)return '';const active=filter.effect===id;return `<button type="button" class="encyEffectChip ${active?'active':''}" data-effect-group="${h(id)}" aria-pressed="${active}" title="${h(d.help||'')}">${h(d.name)} <span>${countFor(id)}</span></button>`}).join('')}</div></div>`).join('');
+ $('#encyEffectGroups').innerHTML=effectGroups.map(group=>`<div class="encyEffectGroup"><h4>${h(group.label)}</h4><div class="encyEffectGroupChips">${group.ids.map(id=>{const d=effectDefs[id];if(!d)return '';const active=hasMechanic({effect:id,trigger:''});return `<button type="button" class="encyEffectChip ${active?'active':''}" data-effect-group="${h(id)}" aria-pressed="${active}" title="${h(d.help||'')}">${h(d.name)} <span>${countFor(id)}</span></button>`}).join('')}</div></div>`).join('');
 }
 function renderMatchingSkills(matchingCharacters){
  const section=$('#encyMatchingSkills');
  section.hidden=scopeType()!=='Monster';
  if(section.hidden)return;
  const chars=new Set(matchingCharacters.map(e=>e.id));
- const hasFilters=!!(filter.effect||filter.trigger||filter.abilities.length||filter.q||filter.color||filter.rarity);
+ const hasFilters=!!(filter.mechanics.length||filter.abilities.length||filter.q||filter.color||filter.rarity);
  const families=Object.entries(abilityFamilies).filter(([id,f])=>{
    if(!f.usedBy?.some(mid=>chars.has(mid)))return false;
    if(filter.type!=='Bosses'&&bossSkills.has(id))return false;
@@ -230,7 +257,7 @@ function renderMatchingSkills(matchingCharacters){
  $('#encySkillLibraryBtn').textContent=filter.type==='Bosses'?'Browse boss skills':'Browse all skills';
 }
 function showList(){
- renderCategories();
+ hideSkillTip();renderCategories();
  syncScope();
  if(hasSkillFilters())renderEffectGroups();
  const results=entries.filter(matches).sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true})||a.id.localeCompare(b.id));
@@ -240,7 +267,7 @@ function showList(){
  $('#encyGrid').classList.toggle('encyListMode',['Ability','Buff'].includes(scopeType()));
  $('#encyGrid').innerHTML=results.slice(0,filter.visible).map(card).join('');
  $('#encyEmpty').hidden=results.length!==0;
- $('#encyEmpty').textContent=(filter.abilities.length||filter.effect||filter.trigger)?'No matches for this skill combination. Try another effect or trigger, choose Match any, or clear filters.':'No matching objects in the exported game cache. Try another English name or internal ID.';
+ $('#encyEmpty').textContent=(filter.abilities.length||filter.mechanics.length)?'No matches for this skill combination. Try another effect or trigger, choose Match any, or clear filters.':'No matching objects in the exported game cache. Try another English name or internal ID.';
  const more=$('#encyLoadMore');more.hidden=results.length<=filter.visible;more.textContent=`Show more (${results.length-filter.visible} remaining)`;
  const count=entries.filter(e=>!e.boss||filter.seeBosses).length;
  $('#encyTotalCount').textContent=`${count.toLocaleString()} browsable entries · ${Object.keys(reference.abilities).length} source skills`;
@@ -248,14 +275,13 @@ function showList(){
 }
 function renderChips(){
  const chips=filter.abilities.map(id=>`<button type="button" class="encyAbilityChip" data-remove-ability="${h(id)}">${h(skillLibrary()[id]?.name||id)}<span aria-label="remove">✕</span></button>`);
- if(filter.effect)chips.push(`<span class="encyActiveTag">Effect: ${h(effectDefs[filter.effect]?.name||filter.effect)}</span>`);
- if(filter.trigger)chips.push(`<span class="encyActiveTag">Trigger: ${h(triggerDefs[filter.trigger]?.name||filter.trigger)}</span>`);
+ for(const m of filter.mechanics){const label=[m.effect&&(effectDefs[m.effect]?.name||m.effect),m.trigger&&(triggerDefs[m.trigger]?.name||m.trigger)].filter(Boolean).join(' · ');chips.push(`<button type="button" class="encyAbilityChip" data-remove-mechanic="${h(mechanicKey(m))}">${h(label)}<span aria-label="remove">✕</span></button>`);}
  $('#encyAbilityChips').innerHTML=chips.join('')||'<span class="hint">Choose a game mechanic or select a named skill family. Awakening levels 1–5 count as a single skill.</span>';
- $('#encyEffect').value=filter.effect;
- $('#encyTrigger').value=filter.trigger;
+ $('#encyEffect').value='';
+ $('#encyTrigger').value='';
  $('#encyQuickFilters').querySelectorAll('[data-quick-index]').forEach(b=>{
   const preset=quickMechanics[Number(b.dataset.quickIndex)];
-  const active=filter.effect===preset.effect&&filter.trigger===preset.trigger;
+  const active=hasMechanic(preset);
   b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
  });
 }
@@ -264,22 +290,23 @@ function showAbilitySuggestions(){
  const library=skillLibrary(),t=scopeType()==='Buff'?'Buff':'Ability';
  const shown=Object.keys(library).sort((a,b)=>library[a].name.localeCompare(library[b].name)).filter(id=>!filter.abilities.includes(id)&&(filter.type==='Bosses'?(isBoss(t,id)||scopeType()==='Monster'&&library[id].usedBy.some(mid=>isBoss('Monster',mid))):!isBoss(t,id))&&`${library[id].name} ${id} ${library[id].description||''} ${(library[id].effects||[]).map(x=>effectDefs[x]?.name||x).join(' ')}`.toLowerCase().includes(q)).slice(0,40);
  const list=$('#encyAbilityOptions');list.hidden=false;
- list.innerHTML=shown.map(id=>{const a=library[id];return `<button class="encyAbilityOption" type="button" data-add-ability="${h(id)}"><strong>${h(a.name)}</strong><small>${h(a.type)} · ${a.versions>1?a.versions+' Awakening levels · ':''}${a.usedBy.length} character(s)</small><span class="encyOptionDescription">${h((t==='Ability'?fullDescription(a):a.summary||a.description||'Description unavailable.').slice(0,200))}</span></button>`}).join('')||'<div class="encyEmpty">No matching skills or buffs.</div>';
+ list.innerHTML=shown.map(id=>{const a=library[id];return `<button class="encyAbilityOption" type="button" data-add-ability="${h(id)}"><strong>${h(a.name)}</strong>${scopeType()!=='Buff'?skillBadge(id):''}<small>${h(a.type)} · ${a.versions>1?a.versions+' Awakening levels · ':''}${a.usedBy.length} character(s)</small><span class="encyOptionDescription">${h((t==='Ability'?fullDescription(a):a.summary||a.description||'Description unavailable.').slice(0,200))}</span></button>`}).join('')||'<div class="encyEmpty">No matching skills or buffs.</div>';
 
 }
 function setupMechanicFilters(){
  const effectSelect=$('#encyEffect');const triggerSelect=$('#encyTrigger');
- effectSelect.innerHTML='<option value="">All effects</option>'+Object.entries(effectDefs).map(([id,o])=>`<option value="${h(id)}">${h(o.name)}</option>`).join('');
- triggerSelect.innerHTML='<option value="">All triggers</option>'+Object.entries(triggerDefs).map(([id,o])=>`<option value="${h(id)}">${h(o.name)}</option>`).join('');
+ effectSelect.innerHTML='<option value="">Add effect…</option>'+Object.entries(effectDefs).map(([id,o])=>`<option value="${h(id)}">${h(o.name)}</option>`).join('');
+ triggerSelect.innerHTML='<option value="">Add trigger…</option>'+Object.entries(triggerDefs).map(([id,o])=>`<option value="${h(id)}">${h(o.name)}</option>`).join('');
  $('#encyStat').innerHTML='<option value="">All stats</option>'+[...new Set(Object.values(db.Spirit).map(x=>x.Stat))].sort().map(id=>`<option value="${h(id)}">${h(statNames[id]||id)}</option>`).join('');
  $('#encyQuickFilters').innerHTML=quickMechanics.map((p,i)=>`<button type="button" class="encyQuickChip" data-quick-index="${i}" aria-pressed="false">${h(p.label)}</button>`).join('');
 }
 function niceValue(v){return typeof v==='boolean'?(v?'Yes':'No'):Array.isArray(v)?v.join(', '):typeof v==='object'?JSON.stringify(v):v??'—'}
 function metaLine(k,v){return `<div class="encyKeyVal"><span>${h(k)}</span><strong>${h(niceValue(v))}</strong></div>`}
-function box(title,content,full=false){return `<section class="encyDetailBox${full?' encyFullWidth':''}"><h3>${h(title)}</h3>${content}</section>`}
+function aiHelp(id='',member=''){return `<button type="button" class="encyIntelHelp" data-skill-intel ${id?`data-ency-id="${h(id)}"${member?` data-skill-member="${h(member)}"`:''}`:'data-ai-general'} aria-label="How the AI selects skills">?</button>`;}
+function box(title,content,full=false,help=''){return `<section class="encyDetailBox${full?' encyFullWidth':''}"><h3>${h(title)} ${help}</h3>${content}</section>`;}
 function link(type,id,caption=''){
  if(!byKey.has(type+':'+id)||byKey.get(type+':'+id).boss&&!filter.seeBosses)return `<span>${h(name(type,id))}</span>`;
- return `<button type="button" class="encyLink" data-ency-open="${h(type)}" data-ency-id="${h(id)}">${src(type,id)?(type==='Monster'&&isBoss(type,id)?icon(type,id,'encyLinkBossImage'):`<img loading="lazy" src="${h(src(type,id))}" alt="">`):''}<span>${h(name(type,id))}<small>${h(caption||"")}</small></span></button>`;
+ return `<button type="button" class="encyLink" data-ency-open="${h(type)}" data-ency-id="${h(id)}">${src(type,id)?(type==='Monster'&&isBoss(type,id)?icon(type,id,'encyLinkBossImage'):`<img loading="lazy" src="${h(src(type,id))}" alt="">`):''}<span>${h(name(type,id))}${type==='Monster'?roleBadges(id):type==='Ability'?skillBadge(id):''}<small>${h(caption||"")}</small></span></button>`;
 }
 function rawBox(){return ""}
 function skillHTML(id,mon=null){
@@ -293,7 +320,7 @@ function skillHTML(id,mon=null){
  if(intelligence(fam)?.targeting)props.push(intelligence(fam).targeting);
  if(fam.versions>1)props.push(`Awakening levels ${`${fam.awakeningLevels[0]}–${fam.awakeningLevels.at(-1)}`}`);
  const badges=fam.effects.map(t=>`<span>${h(effectDefs[t]?.name||t)}</span>`).join('');
- return `<div class="encySkillGroup"><button type="button" class="encySkill encySkillIntelligenceRow" data-skill-intel="true" data-ency-open="Ability" data-ency-id="${h(id)}">${priorityChip(fam)}<div class="encySkillText"><strong>${h(fam.name)}</strong><small>${h(fam.type)} · ${h(props.join(' · ')||id)}</small><p>${h(fullDescription(fam))}</p>${sourceLabel(fam)}${badges?`<div class="encyMechanicTags">${badges}</div>`:''}<small class="encySkillMore">Hover or focus for targeting and AI rules · click for full reference</small></div></button>${fam.versions>1?`<details class="encyVersions"><summary>See all ${fam.versions} Awakening levels and effects</summary>${fam.memberIds.map(mid=>{const a=reference.abilities[mid];return `<div><strong>Awakening ${a.awakeningVersion}</strong><p>${h(skillIntel[mid]?.description||a.description||'Description unavailable.')}</p></div>`}).join('')}</details>`:''}</div>`;
+ return `<div class="encySkillGroup"><button type="button" class="encySkill encySkillIntelligenceRow" data-ency-open="Ability" data-ency-id="${h(id)}">${priorityChip(fam)}<div class="encySkillText"><strong>${h(fam.name)} ${skillBadge(id)}</strong><small>${h(fam.type)} · ${h(props.join(' · ')||id)}</small><p>${h(fullDescription(fam))}</p>${sourceLabel(fam)}${badges?`<div class="encyMechanicTags">${badges}</div>`:''}</div></button>${aiHelp(id)}${fam.versions>1?`<details class="encyVersions"><summary>See all ${fam.versions} Awakening levels and effects</summary>${fam.memberIds.map(mid=>{const a=reference.abilities[mid];return `<div><strong>Awakening ${a.awakeningVersion}</strong><p>${h(skillIntel[mid]?.description||a.description||'Description unavailable.')}</p></div>`}).join('')}</details>`:''}</div>`;
 }
 function monsterDetail(e){
  const d=e.data,abilities=skillsOf(e.id);
@@ -304,7 +331,7 @@ function monsterDetail(e){
  for(const type of ['Active','Passive','Unique']){
   const ids=familyIds(abilities[type]||[]);
   if(type==='Active')ids.sort((a,b)=>(intelligence(abilityFamilies[a])?.priority??Infinity)-(intelligence(abilityFamilies[b])?.priority??Infinity));
-  output+=box(`${type} skills (${ids.length})`,ids.length?(type==='Active'?'<p class="encyFootnote">AI priority: lower numbers are checked earlier. A field-clear opportunity can override this order. Hover or focus a skill to see the decision rules.</p>':'')+ids.map(id=>skillHTML(id,d)).join(''):'<p>No skills of this type listed in Monster.json.</p>',type==='Unique');
+  output+=box(`${type} skills (${ids.length})`,ids.length?ids.map(id=>skillHTML(id,d)).join(''):'<p>No skills of this type listed in Monster.json.</p>',type==='Unique',type==='Active'?aiHelp():'');
  }
  const linked=Object.keys(db.PostCard).filter(id=>db.PostCard[id].LinkTarget===e.id);
  output+=box('Linked Memories',linked.length?linked.map(id=>link('PostCard',id)).join(''):'<p>No Memory with this character as LinkTarget in the exported cache.</p>',true);
@@ -352,14 +379,13 @@ function abilityDetail(e){
  if(intelligence(f)?.priority!=null)info.push(['AI priority (lower checks first)',intelligence(f).priority]);
  if(first.data?.TUCost!==undefined)info.push(['Time units',first.data.TUCost]);
  if(first.data?.SpiritCost!==undefined)info.push(['Spirit cost',first.data.SpiritCost]);
- let output=box('Skill summary',`<p>${h(fullDescription(f))}</p>${info.map(([k,v])=>metaLine(k,v)).join('')}`,true);
+ let output=box('Skill summary',`<p>${h(fullDescription(f))}</p>${info.map(([k,v])=>metaLine(k,v)).join('')}`,true,aiHelp(e.id));
  const mechanicRows=[...f.effects.map(t=>['Effect',effectDefs[t]?.name||t]),...f.triggers.map(t=>['Trigger',triggerDefs[t]?.name||t])];
  if(mechanicRows.length)output+=box('Effect categories & triggers',mechanicRows.map(([k,v])=>metaLine(k,v)).join(''));
  if(f.memberIds.length>1){
-   output+=box(`Awakening progression (${f.memberIds.length} levels)`,f.memberIds.map(id=>{const a=reference.abilities[id];return `<div class="encyVersionDetail"><strong>Awakening ${a.awakeningVersion}</strong>${intelMarkup(id)}</div>`}).join(''),true);
+   output+=box(`Awakening progression (${f.memberIds.length} levels)`,f.memberIds.map(id=>{const a=reference.abilities[id];return `<div class="encyVersionDetail"><strong>Awakening ${a.awakeningVersion}</strong><p>${h(skillIntel[id]?.description||a.description||'Description unavailable.')}</p>${aiHelp(e.id,id)}</div>`}).join(''),true);
  }else{
    const d=first.data||{};
-   output+=box('AI targeting and eligibility',intelMarkup(f.memberIds[0]),true);
    const fields=['TUCost','SpiritCost','Targeting','DamageType','Config','UseLimit','UseCondition','Flags'];
    output+=box('Skill properties',fields.filter(k=>d[k]!==undefined).map(k=>metaLine(k,d[k])).join('')||'<p>No structured properties for this passive.</p>');
    if(first.configComponents?.length)output+=box('Configuration components',`<p>${h(first.configComponents.join(' · '))}</p>`);
@@ -401,9 +427,14 @@ function showDetail(type,id){
  $('#encyResultsPage').hidden=true;$('#encyDetailPage').hidden=false;
  let sub=type==='Monster'?`${e.data.Rarity} · ${col[e.data.Element]?.[0]||e.data.Element} · ${attackRole(id)} · Original definition`:categoryLabel[type];
  const full=(type==='Monster'&&!e.boss||type==='PostCard')&&assets.full?.[id];
- $('#encyDetailContent').innerHTML=`<div class="encyDetailHead">${icon(type,id)}<div><p class="eyebrow">${h(sub)}</p><h1>${type==='Monster'?color(e.data.Element):''}${h(e.title)}</h1><p class="hint">${type==='Chest'?'Source: server chest definitions and recovered English localization.':'Source: extracted game JSON and English localization.'} ${type==='Monster'?'This reference page does not require a saved character.':''}</p>${type==='Monster'&&!e.boss?`<button type="button" id="encyCreateBuild" class="primary encyAction">+ Create saved build</button>`:''}</div>${full?`<img class="encyDetailArt" src="${h(full)}" alt="Full artwork">`:''}</div><div class="encyDetailSections">${type==='Monster'?monsterDetail(e):type==='Ability'?abilityDetail(e):type==='Buff'?buffDetail(e):type==='Chest'?chestDetail(e):itemDetail(e)}</div>`;
+ $('#encyDetailContent').innerHTML=`<div class="encyDetailHead">${icon(type,id)}<div><p class="eyebrow">${h(sub)}</p><h1>${type==='Monster'?color(e.data.Element):''}${h(e.title)}</h1>${type==='Monster'?roleBadges(id):type==='Ability'?skillBadge(id):''}<p class="hint">${type==='Chest'?'Source: server chest definitions and recovered English localization.':'Source: extracted game JSON and English localization.'} ${type==='Monster'?'This reference page does not require a saved character.':''}</p>${type==='Monster'&&!e.boss?`<button type="button" id="encyCreateBuild" class="primary encyAction">+ Create saved build</button>`:''}</div>${full?`<button type="button" class="encyArtButton" data-ency-art aria-label="View full artwork"><img class="encyDetailArt" src="${h(full)}" alt=""><span>View full artwork</span></button>`:''}</div><div class="encyDetailSections">${type==='Monster'?monsterDetail(e):type==='Ability'?abilityDetail(e):type==='Buff'?buffDetail(e):type==='Chest'?chestDetail(e):itemDetail(e)}</div>`;
  document.title=`${e.title} — Paranoize Encyclopedia`;
  window.scrollTo(0,0);
+}
+function showArtwork(button){
+ const e=currentDetail&&byKey.get(currentDetail.type+':'+currentDetail.id);const file=e&&assets.full?.[e.id];if(!file)return;
+ let dialog=$('#encyArtworkDialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='encyArtworkDialog';dialog.className='encyArtworkDialog';dialog.setAttribute('aria-labelledby','encyArtworkTitle');dialog.innerHTML='<div class="encyArtHeader"><h2 id="encyArtworkTitle"></h2><button type="button" class="ghost" autofocus>Close ✕</button></div><img alt="">';document.body.append(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('click',ev=>{if(ev.target===dialog)dialog.close();});}
+ dialog.querySelector('h2').textContent=e.title;dialog.querySelector('img').src=file;dialog.querySelector('img').alt=e.title+' artwork';dialog.showModal();
 }
 function showListPage(){
  currentDetail=null;$('#encyResultsPage').hidden=false;$('#encyDetailPage').hidden=true;showList();document.title='Paranoize Lab — Encyclopedia';
@@ -426,7 +457,7 @@ function handleHash(){
  }else showMode('calculator');
 }
 function applyEffect(id){
- filter.effect=filter.effect===id?'':id;
+ toggleMechanic({effect:id,trigger:''});
  filter.visible=72;matchingSkillsExpanded=false;showList();
 }
 function addAbility(id){if(!skillLibrary()[id]||filter.abilities.includes(id))return;filter.abilities.push(id);filter.visible=72;matchingSkillsExpanded=false;$('#encyAbilityInput').value='';$('#encyAbilityOptions').hidden=true;showList();}
@@ -445,18 +476,18 @@ function events(){
  $('#encyAbilityInput').addEventListener('input',showAbilitySuggestions);
  $('#encyAbilityInput').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#encyAbilityOptions').hidden=true;}else if(e.key==='Enter'){const first=$('#encyAbilityOptions [data-add-ability]');if(first){addAbility(first.dataset.addAbility);e.preventDefault();}}});
  $('#encyAbilityOptions').addEventListener('click',e=>{const b=e.target.closest('[data-add-ability]');if(b)addAbility(b.dataset.addAbility)});
- document.addEventListener('click',e=>{if(!e.target.closest('.encyAbilityFilter'))$('#encyAbilityOptions').hidden=true;const remove=e.target.closest('[data-remove-ability]');if(remove){filter.abilities=filter.abilities.filter(x=>x!==remove.dataset.removeAbility);showList()}});
+ document.addEventListener('click',e=>{if(!e.target.closest('.encyAbilityFilter'))$('#encyAbilityOptions').hidden=true;const remove=e.target.closest('[data-remove-ability]');if(remove){filter.abilities=filter.abilities.filter(x=>x!==remove.dataset.removeAbility);showList()}const tag=e.target.closest('[data-remove-mechanic]');if(tag){filter.mechanics=filter.mechanics.filter(m=>mechanicKey(m)!==tag.dataset.removeMechanic);filter.visible=72;matchingSkillsExpanded=false;showList()}});
  $('#encyMatchMode').addEventListener('change',e=>{filter.mode=e.target.value;showList()});
- $('#encyEffect').addEventListener('change',e=>{filter.effect=e.target.value;filter.visible=72;matchingSkillsExpanded=false;showList()});
+ $('#encyEffect').addEventListener('change',e=>{if(e.target.value)toggleMechanic({effect:e.target.value,trigger:''});filter.visible=72;matchingSkillsExpanded=false;showList()});
  $('#encyEffectGroups').addEventListener('click',e=>{const b=e.target.closest('[data-effect-group]');if(b)applyEffect(b.dataset.effectGroup)});
- $('#encyTrigger').addEventListener('change',e=>{filter.trigger=e.target.value;filter.visible=72;matchingSkillsExpanded=false;showList()});
- $('#encyQuickFilters').addEventListener('click',e=>{const b=e.target.closest('[data-quick-index]');if(!b)return;const p=quickMechanics[Number(b.dataset.quickIndex)];const active=filter.effect===p.effect&&filter.trigger===p.trigger;filter.effect=active?'':p.effect;filter.trigger=active?'':p.trigger;filter.visible=72;matchingSkillsExpanded=false;showList();});
- $('#encyClearAbilities').addEventListener('click',()=>{filter.abilities=[];filter.effect='';filter.trigger='';$('#encyAbilityInput').value='';$('#encyAbilityOptions').hidden=true;showList()});
+ $('#encyTrigger').addEventListener('change',e=>{if(e.target.value)toggleMechanic({effect:'',trigger:e.target.value});filter.visible=72;matchingSkillsExpanded=false;showList()});
+ $('#encyQuickFilters').addEventListener('click',e=>{const b=e.target.closest('[data-quick-index]');if(!b)return;const p=quickMechanics[Number(b.dataset.quickIndex)];toggleMechanic(p);filter.visible=72;matchingSkillsExpanded=false;showList();});
+ $('#encyClearAbilities').addEventListener('click',()=>{filter.abilities=[];filter.mechanics=[];$('#encyAbilityInput').value='';$('#encyAbilityOptions').hidden=true;showList()});
  $('#encyLoadMore').addEventListener('click',()=>{filter.visible+=72;showList()});
  $('#encyMatchingSkillsToggle').addEventListener('click',()=>{matchingSkillsExpanded=!matchingSkillsExpanded;showList()});
- $('#encySkillLibraryBtn').addEventListener('click',()=>{if(filter.type==='Bosses')filter.bossKind='Ability';else filter.type='Ability';filter.character='';filter.abilities=[];filter.effect='';filter.trigger='';filter.q='';filter.color='';filter.rarity='';$('#encySearch').value='';$('#encyElement').value='';$('#encyRarity').value='';matchingSkillsExpanded=false;showList();$('#encyResultsCount').scrollIntoView({block:'start',behavior:'smooth'})});
+ $('#encySkillLibraryBtn').addEventListener('click',()=>{if(filter.type==='Bosses')filter.bossKind='Ability';else filter.type='Ability';filter.character='';filter.abilities=[];filter.mechanics=[];filter.q='';filter.color='';filter.rarity='';$('#encySearch').value='';$('#encyElement').value='';$('#encyRarity').value='';matchingSkillsExpanded=false;showList();$('#encyResultsCount').scrollIntoView({block:'start',behavior:'smooth'})});
  $('#encyBackBtn').addEventListener('click',()=>openHash('#encyclopedia'));
- $('#encyclopediaPanel').addEventListener('click',e=>{const b=e.target.closest('[data-ency-open]');if(b)openHash('#encyclopedia/'+encodeURIComponent(b.dataset.encyOpen)+'/'+encodeURIComponent(b.dataset.encyId));});
+ $('#encyclopediaPanel').addEventListener('click',e=>{const art=e.target.closest('[data-ency-art]');if(art){showArtwork(art);return;}const b=e.target.closest('[data-ency-open]');if(b)openHash('#encyclopedia/'+encodeURIComponent(b.dataset.encyOpen)+'/'+encodeURIComponent(b.dataset.encyId));});
  $('#encyclopediaPanel').addEventListener('click',e=>{if(e.target.id!=='encyCreateBuild')return;const id=currentDetail?.id;if(!id||!db.Monster[id])return;
   $('#newMonster').value=id;$('#addCharacterBtn').click();openHash('#calculator');window.scrollTo(0,0);
  });

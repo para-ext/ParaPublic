@@ -15,6 +15,8 @@ const goals={
  tu_increase:['TU control','Delay enemy turns so your team has more opportunities to act.'],
  stun_burst:['Opening / limited TU control','Delay enemies in a burst; not necessarily sustainable.'],
  stun_repeatable:['Sustained TU control','Keep delaying enemies through repeatable, Spirit-free skills.'],
+ mass_attack_opener:['Opening broad damage','Force Endure across multiple enemies before conditional attacks become available.'],
+ assassin:['Limited offensive burst','Remove targets with powerful but finite attacks; another character may be needed for sustained damage.'],
  carry:['Carry damage','Provide offensive damage potential under the selected investment assumptions.'],
  sleep:['Sleep application','Put enemies to Sleep so they can be controlled or targeted by Dream Hunt.'],
  sleep_burst:['Burst Sleep application','Put enemies to Sleep in an opening or limited-use action.'],
@@ -65,13 +67,22 @@ const signatures={
  'give_turn|carry|ally':['Give Turn for carries','Giving another turn lets your existing damage dealers act again.']
 };
 const generated={
+ 'first-carry-endure':['Endure on first carry','The first carry needs to survive on its own before dedicated supports are added. Endure is especially valuable.'],
+ 'enable-sleep':['Enable existing Dream Hunt','Reliable, early Sleep gives the existing Dream Hunt user legal targets; Guard also helps keep a fragile carry alive.'],
+ 'enable-poison':['Enable existing Poison Eater','Poison application gives existing Poison Eaters usable targets.'],
+ 'poison-carry-readiness':['Supported Poison Eater damage','Reliable allied Poison lets existing carries attack instead of setting up their own status, or lets the incoming specialist use the squad’s established Poison. Credit is based on incremental readiness and invested damage.'],
+ 'stun-plan-tempo':['Time Strike tempo','Repeatable TU pressure and extra turns keep an established Time Strike strategy moving; additional sources have diminishing marginal value.'],
+ 'enable-tu_increase':['Enable existing Time Strike','TU delays create opportunities for existing Time Strike users.'],
+ 'guard-durability':['Invested Guard durability','More HP and defense on a Guard can let it absorb additional hits and protect carries longer.'],
+ 'poison-tempo':['Poison tempo','Fast, reliable status and payoff actions or extra turns help Poison compositions act sooner. Slow attacks and limited MP lower the bonus.'],
+ 'assassin-burst':['Limited assassin damage','A powerful finite damage kit can remove targets, but does not replace a sustained carry.'],
  'independent-carry':['Independent damage','The model rewards reliable damage that does not require teammates to set it up; this can include a self-enabling status kit.'],
  'color-diversity':['Squad color diversity','A second color broadens matchup options; the third is a small bonus.'],
  'carry-color-diversity':['Carry color diversity','Different carry colors give the squad more matchup options.'],
  'bomb-entry':['Earlier reinforcement','A sacrifice can bring an already-credited reinforcement into battle earlier; it does not create an extra entry slot.'],
  'polanche-sweep':['Opening area damage','Polanche’s broad opening damage can remove fragile targets or force Endure; it is not an Endure bypass or sustained carry.'],
  'bomb-overlap':['Sacrifice overlap','Multiple sacrifices compete for opening opportunities.'],
- 'allocation-reallocation':['Awakening / reinforcement allocation','Changing which characters get full awakening or credited entry effects changes the value of retained teammates.'],
+ 'allocation-reallocation':['Awakening / reinforcement / investment allocation','Changing which characters receive high investment, full awakening or credited entry effects changes the value of retained teammates.'],
  'sleep-poison-pressure':['Sleep / Poison conflict','Widespread Poison conflicts with the current Sleep plan.']
 };
 const individual={
@@ -110,8 +121,8 @@ function coverageDiff(evidence,state){
   const priority=b.active||a.active;
   // Identical semantic goals may be enabled by different archetypes. Retain the most useful evidence once.
   const row={id,label,description,before:b.amount,after:a.amount,targetBefore:b.target,targetAfter:a.target,unit:a.unit,beforeStatus:status(b),afterStatus:status(a),active:priority,delta,rawDelta:raw,scoreDelta:a.points-b.points,
-   kind:Math.abs(delta)>=.025?(delta>0?'gain':'loss'):'context'};
-  if(limit&&!priority)continue;
+   contributorsBefore:b.contributors,contributorsAfter:a.contributors,kind:Math.abs(delta)>=.025?(delta>0?'gain':'loss'):'context'};
+  if(!priority)continue;
   const impact=(priority?100:0)+Math.abs(row.scoreDelta)*10+Math.min(10,Math.abs(delta));
   if(!dedup.has(label)||dedup.get(label).impact<impact)dedup.set(label,{...row,impact});
  }
@@ -139,7 +150,7 @@ function scoreDrivers(r,state){
   const risk=(state.rules||[]).find(q=>q.id===id)?.weight<0||['bomb-overlap','sleep-poison-pressure'].includes(id)||hit.scope==='coverage'&&(state.objectives||[]).find(q=>q.id===id)?.policy==='sleep_limit';
   if(!groups.has(key))groups.set(key,{label,description,score:0,positive:0,negative:0,links:new Set(),rules:new Set(),risk:false,removedLinks:new Set()});
   const g=groups.get(key);g.risk||=risk;g.score+=score;g[score>0?'positive':'negative']+=score;g.rules.add(hit.label);
-  if(!swap&&hit.scope==='ally'&&hit.other&&hit.other!==r.id)g.links.add(hit.other);
+  if(!swap&&(hit.scope==='ally'||id==='poison-carry-readiness')&&hit.other&&hit.other!==r.id)g.links.add(hit.other);
  }
  if(swap)for(const [rows,side,excluded] of [[r.newLinks||[],'links',r.id],[r.oldLinks||[],'removedLinks',r.outgoing]])for(const h of rows){
   const g=groups.get(ruleMeta(h,state)[0]);if(!g||Math.abs(h.weight)<EPS)continue;
@@ -163,14 +174,24 @@ function allocationNotes(r,catalog){
 }
 function explain(r,state,catalog={},engine=null){
  const swap=!!r.outgoing,drivers=scoreDrivers(r,state),changes=coverageDiff(r.explanation,state),positive=drivers.filter(x=>x.score>EPS),negative=drivers.filter(x=>x.score<-EPS),gains=changes.filter(x=>x.kind==='gain'),losses=changes.filter(x=>x.kind==='loss'),activeGains=gains.filter(x=>x.active),activeLosses=losses.filter(x=>x.active),score=swap?r.delta:r.score;
+ const name=id=>catalog[id]?.name||id;
+ for(const g of changes){
+  if(!g.contributorsBefore||!g.contributorsAfter)continue;
+  const b=g.contributorsBefore,a=g.contributorsAfter;
+  const direct=(a[r.id]||0)-(b[r.outgoing]||0);
+  const retained=Object.keys({...b,...a}).filter(id=>id!==r.id&&id!==r.outgoing&&Math.abs((a[id]||0)-(b[id]||0))>.025);
+  const improved=retained.filter(id=>(a[id]||0)>(b[id]||0)),reduced=retained.filter(id=>(a[id]||0)<(b[id]||0));
+  g.attribution=[direct>.025?'Incoming character adds direct coverage':direct<-.025?'Outgoing character supplied more direct coverage':'No net direct coverage from the incoming character',improved.length?'More from retained teammates: '+improved.map(name).join(', '):'',reduced.length?'Less from retained teammates: '+reduced.map(name).join(', '):''].filter(Boolean).join('. ')+'.';
+ }
  const main=positive[0],cost=negative[0],before=profile(r.explanation?.beforeAxis),after=profile(r.explanation?.afterAxis),newGap=activeGains.find(x=>x.beforeStatus==='Missing'||x.beforeStatus==='Partial'),sameProfile=before.join('|')===after.join('|');
  const classification=r.incompatible?'Strategy conflict':!main||score<=EPS?'No clear scoring advantage':swap&&(losses.length||cost)?(score<1?'Marginal strategic trade-off':'Strategic trade-off'):newGap?'Fills a squad need':main.label==='Independent damage'?'Independent carry value':main.label.includes('reinforcement')||main.label==='Opening area damage'?'Opening utility':main.label.includes('color diversity')?'Matchup diversity':main.label.startsWith('Counter enemy')?'Opponent counter':activeGains.length?'Strengthens coverage':score<1?'Marginal score improvement':'Preference / synergy value';
- const leadingGain=activeGains.find(g=>positive.some(d=>d.label===g.label))||newGap||activeGains[0],leadingLoss=activeLosses.find(g=>negative.some(d=>d.label===g.label))||activeLosses[0]||losses[0];
+ const leadingGain=activeGains.find(g=>positive.some(d=>d.label===g.label))||newGap||activeGains[0],leadingLoss=activeLosses.find(g=>negative.some(d=>d.label===g.label))||activeLosses[0];
  let summary=main?(swap?'The model favors this swap mainly for ':'The model values this pick mainly for ')+sentenceLabel(main.label)+(positive[1]?' and '+sentenceLabel(positive[1].label):'')+'. '+main.description:'The enabled rules do not show a positive net contribution for a specific capability.';
  if(main?.label==='Give Turn'||main?.label==='Give Turn for carries'){
   const active=before[0];if(active==='Sleep')summary+=' Extra turns may help Dream Hunt users act while enemies are asleep.';else if(active==='Poison')summary+=' Extra turns can help Poison Eater users exploit poisoned targets.';else if(active==='Stun / TU control')summary+=' Extra turns can help Time Strike users exploit high-TU enemies.';
  }
- if(leadingGain)summary+=' It improves '+sentenceLabel(leadingGain.label)+(leadingGain.beforeStatus==='Missing'||leadingGain.beforeStatus==='Partial'?', currently '+leadingGain.beforeStatus.toLowerCase():leadingGain.beforeStatus==='Not prioritized'?', which becomes relevant under the new strategy':', already covered')+'.';
+ if(leadingGain?.attribution)summary+=' '+leadingGain.label+': '+leadingGain.attribution;
+ else if(leadingGain)summary+=' It improves '+sentenceLabel(leadingGain.label)+(leadingGain.beforeStatus==='Missing'||leadingGain.beforeStatus==='Partial'?', currently '+leadingGain.beforeStatus.toLowerCase():leadingGain.beforeStatus==='Not prioritized'?', which becomes relevant under the new strategy':', already covered')+'.';
  else if(main)summary+=' The advantage comes from scored preferences or interactions rather than a clear improvement to an active coverage goal.';
  if(swap){
   if(leadingLoss)summary+=' The trade-off is weaker '+sentenceLabel(leadingLoss.label)+(leadingLoss.active?'':', not currently prioritized')+'.';
@@ -182,6 +203,13 @@ function explain(r,state,catalog={},engine=null){
  const teammates=xs=>xs.slice(0,3).map(id=>catalog[id]?.name||id).join(', ');
  const matchup=swap?[main?.links?.length?'Incoming interactions for the leading reason involve '+teammates(main.links)+'.':'',cost?.removedLinks?.length?'Outgoing interactions for the largest scoring trade-off involve '+teammates(cost.removedLinks)+'.':''].filter(Boolean).join(' '):main?.links?.length?'Relevant teammates in the leading rule group: '+teammates(main.links)+'.':'';
  const notes=allocationNotes(r,catalog);
+ const interactions=swap?r.attributionAfter||[]:r.hits||[];
+ const oldLinkWeights=new Map();for(const h of r.attributionBefore||[]){const key=[h.ruleId,h.source,h.recipient].join('|');oldLinkWeights.set(key,(oldLinkWeights.get(key)||0)+h.weight);}
+ const links=interactions.filter(h=>h.weight>(oldLinkWeights.get([h.ruleId,h.source,h.recipient].join('|'))||0)+EPS&&h.scope==='ally'&&h.source&&h.recipient&&h.source!==h.recipient&&(h.source===r.id||h.recipient===r.id));
+ const describeLink=h=>h.source===r.id?name(r.id)+' enables '+name(h.recipient)+' ('+ruleMeta(h,state)[0]+')':name(h.source)+' enables '+name(r.id)+' ('+ruleMeta(h,state)[0]+')';
+ const directed=[...new Set(links.sort((a,b)=>b.weight-a.weight).map(describeLink))].slice(0,4);
+ if(directed.length)notes.unshift('Direction of synergy: '+directed.join('; ')+'.');
+ if(r.investmentPlan){const name=id=>catalog[id]?.name||id,changed=r.investmentPlan.high.filter(id=>!r.investmentBefore?.high?.includes(id));if(changed.length)notes.push('High investment allocation: '+r.investmentPlan.high.map(name).join(' → ')+'.');if(r.investmentPlan.overBudget)notes.push('Manual High assignments exceed the selected budget.');}
  if(engine&&catalog[r.id]&&positive.some(d=>d.label==='Independent damage')){
   const scoped={...state,_awakened:{[r.id]:!!r.awakeningPlan?.selected?.includes(r.id)},_entryUses:{[r.id]:r.entryPlan?.uses?.[r.id]||0}};
   const c=engine.independentCarryAssessment(catalog[r.id],scoped);
@@ -189,7 +217,7 @@ function explain(r,state,catalog={},engine=null){
    const sources=[...new Set([...c.best.setup.map(q=>q.name),...c.best.passives.filter(q=>q.supply>0).map(q=>q.name)])];
    if(sources.length)notes.unshift('Incoming carry route (estimated): '+sources.join(' / ')+' enables '+c.best.payoff+' using its own kit. No teammate is required for that setup route.');
   }else if(c.quality>EPS&&c.route==='situational'&&c.situationalSkill)notes.unshift('Incoming carry route (estimated): '+c.situationalSkill.name+' contributes conditional damage; its availability is not guaranteed.');
-  else if(c.quality>EPS)notes.unshift('Incoming carry route (estimated): its own unconditional attacks provide independent damage.');
+  else if(c.quality>EPS)notes.unshift('Incoming carry route (estimated): '+(engine.presentation?engine.presentation(catalog[r.id],scoped).reason:'its own attacks provide independent damage.'));
  }
  if(!sameProfile&&swap)notes.unshift('Active strategy mix changes from '+(before.join(' + ')||'uncommitted')+' to '+(after.join(' + ')||'uncommitted')+'.');
  if(r.incompatible)notes.unshift('Sleep and Poison conflict; excluded unless research conflicts are enabled.');

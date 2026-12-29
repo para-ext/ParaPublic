@@ -1,5 +1,5 @@
 'use strict';
-importScripts('recommender_engine.js?v=pa10i');
+importScripts('recommender_engine.js?v=01254');
 let roster;
 self.onmessage=({data})=>{
  if(data.catalog){roster=data.catalog;return;}

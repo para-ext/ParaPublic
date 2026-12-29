@@ -122,3 +122,98 @@ function potentialRaw(percent,max){return Math.round(Math.max(0,Math.min(100,Num
 function potentialPercentField(value,max,attrs,disabled=false){return '<label class="potentialPercentField">Potential (% of leader cap)<input type="number" min="0" max="100" step="0.01" value="'+potentialPercent(value,max)+'" '+attrs+(disabled?' disabled':'')+'><small>Maximum: '+Number(max).toLocaleString('en-US')+'</small></label>';}
 window.ParanoizePlannerControls={create,potentialPercent,potentialRaw,potentialPercentField};
 })();
+/* Shared practical investment and rune presets. Uses the same legality rules as the planner. */
+(function(root){
+'use strict';
+const clone=x=>JSON.parse(JSON.stringify(x)),blank=()=>({id:'',trackIndex:0,peculiarity:0,history:0,arcane:0,awakening:0,runes:['','','']});
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,Math.trunc(Number(n)||0)));
+const pieces=c=>[['PostCard',c.memory],['Accessory',c.main],...c.subs.map(x=>['SubAccessory',x])];
+const rows=(db,kind,id)=>db.BattleStatPresets.EquipablePresets[db[kind]?.[id]?.PresetTrack]||[];
+const rarityRank=d=>typeof d?.Rarity==='number'?d.Rarity:({SSR:11,SR:10,R:9}[d?.Rarity]||0);
+function recipe(c,mode,i,roles=root.ParanoizeAttackRoles||{}){
+ const special=roles[c.monsterId]==='Special attacker',physical=roles[c.monsterId]==='Physical attacker';
+ const atk=special?'MAtk':'PAtk',base=special?'Intelligence':'Strength';
+ if(mode==='tank'||mode==='tankMixed')return i%2?['HP','WillPower','MDef']:['HP','Vitality','PDef'];
+ if(mode==='hybrid')return ['Atk',physical||special?atk:'Strength','HP'];
+ return physical||special?['Atk',base,atk]:['Atk','Strength','Intelligence'];
+}
+function runes(db,E,c,account,mode,level,roles){
+ if(!['damage','hybrid','tank','tankMixed','none'].includes(mode))throw Error('Unknown rune preset');
+ const max=E.NATIVE_CAPS.rune;level=clamp(level,1,max);
+ let applied=0,skipped=0;
+ for(const [i,[kind,item]] of pieces(c).entries()){
+  if(!item?.id||E.maxEquipTrack(db,kind,item.id,account.leader)<item.trackIndex||!E.runeEligible(db,item,kind)){skipped++;continue;}
+  const stats=mode==='none'?[]:recipe(c,mode,i,roles);
+  const ids=stats.map(stat=>Object.keys(db.Gem).filter(id=>db.Gem[id].Level===(mode==='tankMixed'&&stat==='HP'?Math.min(level,9):level)&&E.runeStat(db,id)===stat).sort((a,b)=>db.BattleStatPresets.GemPresets[b].Amount-db.BattleStatPresets.GemPresets[a].Amount||a.localeCompare(b))[0]||'');
+  if(ids.some(x=>!x))throw Error('Rune data missing at requested level');
+  item.runes=[...ids,'','',''].slice(0,3);applied++;
+ }
+ return {applied,skipped};
+}
+function accessoryPreset(db,E,c,tier,mode,roles=root.ParanoizeAttackRoles||{}){
+ const empty=()=>({id:'',level:1});c.spirits=Array.from({length:3},empty);
+ if(tier==='utility'||mode==='none')return;
+ const target={low:[5,1],mid:[10,5],high:[11,10]}[tier];
+ const attack=roles[c.monsterId]==='Special attacker'?'MAtk':roles[c.monsterId]==='Physical attacker'?'PAtk':null;
+ const stats=mode==='tank'||mode==='tankMixed'?['HP','PDef','MDef']:mode==='hybrid'?['Atk',attack||'PAtk','HP']:attack?['Atk',attack,'HP']:['Atk','PAtk','MAtk'];
+ for(const [slot,stat] of stats.entries()){
+  const ids=Object.keys(db.Spirit).filter(id=>db.Spirit[id].Visible!==false&&db.Spirit[id].Stat===stat&&E.equipmentAllowed(db,c,'Spirit',id,slot)).sort((a,b)=>Math.abs(Number(db.Spirit[a].Rarity.slice(1))-target[0])-Math.abs(Number(db.Spirit[b].Rarity.slice(1))-target[0])||a.localeCompare(b));
+  const id=ids[0];if(!id)continue;
+  const preset=db.BattleStatPresets.SpiritItemPresets[db.Spirit[id].Rarity],scalars=db.BattleStatPresets.SpiritItemScalars[String(preset.LevelTrack)]||{};
+  const levels=Object.keys(scalars).map(Number).filter(l=>l<=target[1]&&l<=E.NATIVE_CAPS.spirit);if(levels.length)c.spirits[slot]={id,level:Math.max(...levels),category:stat};
+ }
+}
+function apply(db,E,character,account,tier,mode='damage',stars=null,roles,accessoryMode='auto'){
+ if(!['utility','low','mid','high'].includes(tier))throw Error('Unknown investment tier');
+ const c=clone(character),leader=clamp(account.leader,1,E.NATIVE_CAPS.leader),notes=[];
+ const maxLB=E.maxLimitBreak(db,c.monsterId),target=tier==='utility'?1:tier==='low'?101:200;
+ c.level=Math.min(target,E.maxCharacterLevel(db,c.monsterId,maxLB));c.limitBreak=0;while(c.level>E.maxCharacterLevel(db,c.monsterId,c.limitBreak)&&c.limitBreak<maxLB)c.limitBreak++;
+ if(c.level<target)notes.push('Character rarity caps level at '+c.level);
+ c.awakening=tier==='high'?4:tier==='utility'?0:stars==null?(tier==='mid'?4:0):clamp(stars,0,4);
+ c.potential=Math.round(E.maxPotential(db,leader,c.monsterId)*({utility:0,low:0,mid:.5,high:.9}[tier]));
+ if(tier==='utility'){
+  const eligible=id=>db.PostCard[id]?.LinkTarget===c.monsterId&&E.maxEquipTrack(db,'PostCard',id,leader)>=0;
+  const id=eligible(c.memory?.id)?c.memory.id:Object.keys(db.PostCard).filter(eligible).sort((a,b)=>rarityRank(db.PostCard[b])-rarityRank(db.PostCard[a])||a.localeCompare(b))[0];
+  c.memory={...blank(),id:id||''};c.main=blank();c.subs=[blank(),blank()];c.spirits=Array.from({length:3},()=>({id:'',level:1}));return {character:c,notes};
+ }
+ const rank=Math.min(leader,db.Peculiarity.length,tier==='low'?11:tier==='mid'?Math.floor(leader/2):leader);
+ const pick=(kind,existing,slot,filter,desired)=>{
+  const eligible=id=>db[kind][id]&&filter(db[kind][id],id)&&E.maxEquipTrack(db,kind,id,leader)>=0;
+  if(eligible(existing?.id)&& (kind==='PostCard'||rarityRank(db[kind][existing.id])===desired&&rows(db,kind,existing.id)[0]?.Level>=100))return existing.id;
+  return Object.keys(db[kind]).filter(eligible).sort((a,b)=>{
+   const ar=rarityRank(db[kind][a]),br=rarityRank(db[kind][b]);
+   return Math.abs(ar-desired)-Math.abs(br-desired)||br-ar||rows(db,kind,b)[0]?.Level-rows(db,kind,a)[0]?.Level||a.localeCompare(b);
+  })[0]||'';
+ };
+ const memoryId=pick('PostCard',c.memory,'memory',(d)=>d.LinkTarget===c.monsterId,11);
+ const desired=tier==='high'?11:tier==='low'?9:10;
+ const mainId=pick('Accessory',c.main,'main',d=>d.Visible!==false&&E.WEAPON_ELEMENT[d.Type]===db.Monster[c.monsterId].Element,desired);
+ const subIds=['Armr','Shld'].map(type=>pick('SubAccessory',c.subs.find(x=>db.SubAccessory[x.id]?.Type===type),'sub',d=>d.Visible!==false&&d.Type===type,desired));
+ function build(kind,id,old){
+  if(!id){notes.push('No compatible '+kind+' available at this leader level');return blank();}
+  const track=rows(db,kind,id),cap=E.maxEquipTrack(db,kind,id,leader);
+  const want=kind==='PostCard'?({low:40,mid:100,high:150}[tier]):tier==='high'?200:100;
+  // Pick the last legal row up to the target, including the evolution row at the same level.
+  let ix=0;for(let i=0;i<=cap;i++)if(track[i].Level<=want)ix=i;
+  const actual=track[ix];if(actual.Level!==want&&kind==='PostCard')notes.push('Linked memory level '+actual.Level+' (target '+want+')');
+  const item={...blank(),id,trackIndex:ix,awakening:kind==='PostCard'&&old?.id===id?clamp(old.awakening,0,4):0};
+  if(E.equipmentProgressionEligible(db,item,kind)){
+   item.peculiarity=rank;const stats=E.equipmentProgressionStats(db,kind,item);
+   const atkRole=(roles||root.ParanoizeAttackRoles||{})[c.monsterId],mainDamage=atkRole==='Special attacker'?'MAtk':atkRole==='Physical attacker'?'PAtk':null;
+   // mid: damage and/or defensive relevant Resolve; high: max all Resolve, Aura based on actual stat.
+   item.history=tier==='high'?E.NATIVE_CAPS.history:tier==='mid'&&(stats?.history==='Atk'||stats?.history==='HP'||stats?.history===mainDamage)?20:0;
+   item.arcane=tier==='high'?(['PDef','MDef'].includes(stats?.arcane)?10:20):0;
+  }else notes.push(kind+' has no eligible progression at this level');
+  return item;
+ }
+ c.memory=build('PostCard',memoryId,c.memory);c.main=build('Accessory',mainId,c.main);c.subs=subIds.map((id,i)=>build('SubAccessory',id,c.subs.find(x=>x.id===id)));
+ accessoryPreset(db,E,c,tier,accessoryMode==='auto'?(mode==='none'?'hybrid':mode):accessoryMode,roles);
+ if(tier!=='low')runes(db,E,c,account,mode,tier==='high'?10:9,roles);
+ return {character:c,notes:[...new Set(notes)]};
+}
+function markup(c){
+ return '<section class="investmentPanel"><div class="investmentHeading"><strong>Investment presets</strong><span class="fine">Apply to this character only</span></div><div class="investmentOptions"><label>Rune strategy<select data-preset-runes><option value="damage">Maximum damage</option><option value="hybrid">Hybrid (damage + HP)</option><option value="tank">Tank (mixed defenses)</option><option value="tankMixed">Tank (HP capped at Lv. 9)</option><option value="none">No runes</option></select></label><label>Accessory strategy<select data-preset-accessories><option value="auto">Match rune strategy</option><option value="damage">Damage</option><option value="hybrid">Hybrid</option><option value="tank">Tank</option><option value="none">No accessories</option></select></label><label>Awakening<select data-preset-stars><option value="">Tier default</option><option value="0">0★</option><option value="4">4★</option></select></label><label>Rune level<input type="number" data-preset-rune-level min="1" max="15" value="10"></label></div><div class="investmentButtons"><button type="button" class="ghost" data-invest-preset="utility">Lv. 1 utility</button><button type="button" class="ghost" data-invest-preset="low">Low</button><button type="button" class="ghost" data-invest-preset="mid">Mid</button><button type="button" class="ghost" data-invest-preset="high">High</button><button type="button" class="ghost" data-apply-rune-preset>Apply runes only</button></div><p class="fine">Low: Lv. 101 / 0% Potential · Mid: Lv. 200 / 50% · High: Lv. 200 / 90%. Actual limits follow rarity and Leader Level. Presets replace gear and progression; high always uses 4★. Accessory defaults: Low R Lv. 1, Mid Tier 10 Lv. 5, High max normal SR Lv. 10. Utility includes baseline linked memory only.</p><p class="hint" data-preset-status role="status"></p></section>';
+}
+function selection(button){const panel=button.closest('.investmentPanel');return {panel,accessories:panel.querySelector('[data-preset-accessories]').value,mode:panel.querySelector('[data-preset-runes]').value,level:Number(panel.querySelector('[data-preset-rune-level]').value),stars:panel.querySelector('[data-preset-stars]').value===''?null:Number(panel.querySelector('[data-preset-stars]').value)};}
+root.ParanoizeInvestmentPresets={apply,runes,recipe,markup,selection};
+})(typeof window!=='undefined'?window:globalThis);

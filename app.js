@@ -53,7 +53,44 @@ function normalizeRoster(roster){if(!roster||roster.schemaVersion!==1||!Array.is
  return roster;
 }
 const char=()=>ROSTER.characters.find(c=>c.saveId===ROSTER.activeId)||ROSTER.characters[0];
-const stateFor=(c)=>({...c,...ROSTER.account,monsterId:c.monsterId});
+const accountFor=c=>c===char()?ROSTER.account:(c.buildAccount||ROSTER.account);
+const stateFor=(c)=>({...c,...accountFor(c),monsterId:c.monsterId});
+function rememberAccount(){const c=char();if(!c)return;c.buildAccount=clone(ROSTER.account);c.buildLeaderProfileId=ROSTER.leaderProfileId||null;c.buildLeaderName=ROSTER.leaderName||'';}
+function restoreAccount(c){ROSTER.account=ParanoizeLeaderProfiles.normalize(DB,E,c.buildAccount||ROSTER.account,connectionSeeds());ROSTER.leaderProfileId=c.buildLeaderProfileId||null;ROSTER.leaderName=c.buildLeaderName||'';}
+function initializeBuildAccounts(){
+ for(const c of ROSTER.characters){if(!c.buildAccount){c.buildAccount=clone(ROSTER.account);c.buildLeaderProfileId=ROSTER.leaderProfileId||null;c.buildLeaderName=ROSTER.leaderName||'';}}
+ restoreAccount(char());
+}
+let profileMount=0;
+function mountBuildAccount(){const stamp=++profileMount;ParanoizeLeaderProfiles.mount(document.getElementById('sharedAccountSetup'),{selected:ROSTER.leaderProfileId||'',getAccount:()=>ROSTER.account,onApply:(a,p)=>{if(stamp!==profileMount)return;ROSTER.account=ParanoizeLeaderProfiles.normalize(DB,E,a,connectionSeeds());ROSTER.leaderProfileId=p.id;ROSTER.leaderName=p.name;renderAll();queueSave();},onSave:p=>{if(stamp!==profileMount)return;ROSTER.leaderProfileId=p.id;ROSTER.leaderName=p.name;renderAll();queueSave();}});}
+function selectBuild(id){rememberAccount();ROSTER.activeId=id;restoreAccount(char());renderAll();mountBuildAccount();}
+function hashContext(x){const s=JSON.stringify(x,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);let hash=2166136261;for(let i=0;i<s.length;i++)hash=Math.imul(hash^s.charCodeAt(i),16777619);return (hash>>>0).toString(36);}
+function fingerprint(c){const v=ParanoizeAccounts.cleanBuild(c);delete v.saveId;delete v.nickname;return hashContext(v);}
+async function refreshSharedBuilds(){
+ const w=await ParanoizeLeaderProfiles.workspace();let added=0;const profileRows=ParanoizeLeaderProfiles.rows(w);for(const c of ROSTER.characters)if(!c.buildLeaderName&&c.buildLeaderProfileId)c.buildLeaderName=profileRows.find(p=>p.id===c.buildLeaderProfileId)?.name||'';
+ for(const row of w.characterBuilds||[]){
+  if(!DB.Monster[row.character?.monsterId]||!row.account)continue;
+  let existing=ROSTER.characters.find(c=>c.sharedBuildId===row.id);
+  // Pair a previously exported reusable build with its identical legacy analyzer copy.
+  if(!existing){
+   const legacy=ROSTER.characters.find(c=>!c.sharedBuildId&&c.saveId===row.character.saveId&&fingerprint(c)===fingerprint(row.character)&&hashContext(c.buildAccount)===hashContext(ParanoizeLeaderProfiles.normalize(DB,E,row.account,connectionSeeds())));
+   if(legacy){legacy.sharedBuildId=row.id;legacy.sharedSavedAt=row.savedAt;legacy.sharedFingerprint=fingerprint(legacy);legacy.sharedAccountFingerprint=hashContext(legacy.buildAccount);legacy.buildLeaderProfileId=row.leaderProfileId||legacy.buildLeaderProfileId||null;legacy.buildLeaderName=row.leaderName||legacy.buildLeaderName||'';existing=legacy;}
+  }
+  if(existing&&existing.sharedSavedAt===row.savedAt)continue;
+  if(existing){
+   // Preserve local edits when an external update arrives.
+   if(fingerprint(existing)!==existing.sharedFingerprint||hashContext(existing.buildAccount)!==existing.sharedAccountFingerprint){
+    const wasActive=existing.saveId===ROSTER.activeId;
+    delete existing.sharedBuildId;delete existing.sharedSavedAt;delete existing.sharedFingerprint;delete existing.sharedAccountFingerprint;existing.nickname=(existing.nickname||humanCharacter(existing.monsterId))+' (local draft)';existing.saveId='draft-'+ParanoizeAccounts.id();if(wasActive)ROSTER.activeId=existing.saveId;
+   }else ROSTER.characters=ROSTER.characters.filter(c=>c!==existing);
+  }
+  const c={...newCharacter(row.character.monsterId),...ParanoizeAccounts.cleanBuild(row.character),saveId:'shared-'+row.id,nickname:row.name,buildAccount:ParanoizeLeaderProfiles.normalize(DB,E,row.account,connectionSeeds()),buildLeaderProfileId:row.leaderProfileId||null,buildLeaderName:row.leaderName||profileRows.find(p=>p.id===row.leaderProfileId)?.name||'',sharedBuildId:row.id,sharedSavedAt:row.savedAt};
+  c.sharedFingerprint=fingerprint(c);c.sharedAccountFingerprint=hashContext(c.buildAccount);ROSTER.characters.push(c);added++;
+ }
+ const ids=new Set((w.characterBuilds||[]).map(r=>r.id));
+ for(const c of ROSTER.characters)if(c.sharedBuildId&&!ids.has(c.sharedBuildId)){delete c.sharedBuildId;delete c.sharedSavedAt;delete c.sharedFingerprint;delete c.sharedAccountFingerprint;}
+ return added;
+}
 function itemRows(kind,id){return DB.BattleStatPresets.EquipablePresets[DB[kind]?.[id]?.PresetTrack]||[];}
 function rarityRank(kind,id){const d=DB[kind]?.[id]||{},r=d.Rarity;if(kind==='Spirit')return n(String(r).replace(/^R/,''));return typeof r==='number'?r:({SSR:11,SR:10,R:9}[r]||0);}
 function spiritMax(id){const d=DB.Spirit[id],p=DB.BattleStatPresets.SpiritItemPresets[d?.Rarity],s=DB.BattleStatPresets.SpiritItemScalars[String(p?.LevelTrack)]||{};return Math.min(CAPS.spirit,Math.max(1,...Object.keys(s).map(Number)));}
@@ -76,7 +113,7 @@ const options=(kind,item=null,slot=null)=>Object.keys(DB[kind]).filter(id=>isSel
 const selection=(rows,value,attrs,placeholder='None')=>`<select ${attrs}><option value="">${esc(placeholder)}</option>${rows.map(([id,label,disabled])=>`<option value="${esc(id)}" ${id===value?'selected':''} ${disabled?'disabled':''}>${esc(label)}</option>`).join('')}</select>`;
 const quickButtons=(zero=true)=>`<div class="quickRow">${(zero?[0,50,100]:[50,100]).map(v=>`<button type="button" class="quickBtn" data-quick="${v}">${v===100?'MAX':v+'%'}</button>`).join('')}</div>`;
 const numberInput=(label,value,attrs,min=0,max=280,step=1,quick=true)=>`<div class="field"><label><span>${esc(label)}</span><input type="number" value="${esc(value)}" min="${min}" max="${max}" step="${step}" ${attrs}></label>${quick?quickButtons():''}</div>`;
-function starInput(label,value,attrs){return `<div class="field awakeningField"><span class="fieldLabel">${esc(label)} <b>${Math.max(0,Math.min(4,n(value)))+1}/5</b></span><div class="stars" role="group" aria-label="${esc(label)}">${[1,2,3,4].map(i=>`<button type="button" class="starBtn ${i<=value?'filled':''}" data-star="${i}" ${attrs} aria-label="Awakening ${i+1}" aria-pressed="${i<=value}">${i<=value?'★':'☆'}</button>`).join('')}<button type="button" class="quickBtn" data-star="0" ${attrs}>0%</button></div></div>`;}
+function starInput(label,value,attrs){return `<div class="field awakeningField"><span class="fieldLabel">${esc(label)} <b>${Math.max(0,Math.min(4,n(value)))}/4</b></span><div class="stars" role="group" aria-label="${esc(label)}">${[1,2,3,4].map(i=>`<button type="button" class="starBtn ${i<=value?'filled':''}" data-star="${i}" ${attrs} aria-label="Awakening ${i}" aria-pressed="${i<=value}">${i<=value?'★':'☆'}</button>`).join('')}<button type="button" class="quickBtn" data-star="0" ${attrs}>0%</button></div></div>`;}
 function linkedMemory(id){return Object.keys(DB.PostCard).filter(k=>DB.PostCard[k].LinkTarget===id).sort((a,b)=>compareItems('PostCard',a,b))[0]||'';}
 function gemFamilies(){const families={};for(const [id,d] of Object.entries(DB.Gem)){const f=d.FamilyName;(families[f]??=[]).push({id,level:d.Level,stat:DB.BattleStatPresets.GemPresets[id]?.Stat});}for(const [family,rows] of Object.entries(families))families[family]=rows.filter(x=>x.level<=CAPS.rune).sort((a,b)=>a.level-b.level);return families;}
 const SET_TIERS={"Divine": "SSS", "Dragon": "SS", "Rune": "S", "Adamantite": "AAA", "Mithril": "AA", "Crystal": "A", "Platinum": "BBB", "Gold": "BB", "Silver": "B", "Steel": "C", "Common": "Common"};
@@ -84,14 +121,14 @@ const setTier=id=>SET_TIERS[id]||id||'No set';
 function gemFamily(id){return DB.Gem[id]?.FamilyName||'';}
 function gemMax(id){return gemFamilies()[gemFamily(id)]?.at(-1)?.id||id;}
 function upgradeRankCap(){return Math.max(1,Math.min(CAPS.leader,DB.Peculiarity.length,Math.trunc(n(ROSTER.account.leader,1))));}
-function validateUpgradeRanks(c){const cap=upgradeRankCap();for(const [label,item] of [['Memory',c.memory],['Weapon',c.main],['Equipment 1',c.subs[0]],['Equipment 2',c.subs[1]]])if(item?.id&&n(item.peculiarity)>cap)throw Error(`${label}: Upgrade Rank ${item.peculiarity} exceeds Leader Level ${cap}. Use MAX or reduce the rank. Existing saved values are preserved.`);}
+function validateUpgradeRanks(c){const cap=Math.max(1,Math.min(CAPS.leader,DB.Peculiarity.length,Math.trunc(n(accountFor(c).leader,1))));for(const [label,item] of [['Memory',c.memory],['Weapon',c.main],['Equipment 1',c.subs[0]],['Equipment 2',c.subs[1]]])if(item?.id&&n(item.peculiarity)>cap)throw Error(`${label}: Upgrade Rank ${item.peculiarity} exceeds Leader Level ${cap}. Use MAX or reduce the rank. Existing saved values are preserved.`);}
 function equipTrackCap(kind,id){return E.maxEquipTrack(DB,kind,id,ROSTER.account.leader);}
 function validateBuildCaps(c){
  validateUpgradeRanks(c);
  const check=(label,value,min,max)=>{if(!Number.isInteger(n(value,NaN))||n(value)<min||n(value)>max)throw Error(`${label}: ${value} is outside ${min}–${max}. Use MAX or adjust the value. Existing saved values are preserved.`);};
  check('Limit Break',c.limitBreak,0,E.maxLimitBreak(DB,c.monsterId));check('Character Level',c.level,1,E.maxCharacterLevel(DB,c.monsterId,c.limitBreak));
  for(const [label,item,kind] of [['Memory',c.memory,'PostCard'],['Weapon',c.main,'Accessory'],['Equipment 1',c.subs[0],'SubAccessory'],['Equipment 2',c.subs[1],'SubAccessory']])if(item?.id){
-  const cap=equipTrackCap(kind,item.id);if(cap<0)throw Error(`${label}: item requires a higher Leader Level. Replace or unequip, or use MAX character.`);
+  const cap=E.maxEquipTrack(DB,kind,item.id,accountFor(c).leader);if(cap<0)throw Error(`${label}: item requires a higher Leader Level. Replace or unequip, or use MAX character.`);
   if(!Number.isInteger(n(item.trackIndex,NaN))||n(item.trackIndex)<0||n(item.trackIndex)>cap)throw Error(`${label}: equipped item level exceeds Leader Level + ${CAPS.equipmentMargin}. Use MAX or reduce the level.`);
   check(`${label} Resolve`,item.history??0,0,CAPS.history);check(`${label} Aura`,item.arcane??0,0,CAPS.arcane);
  }
@@ -118,7 +155,7 @@ function drawRoster(){const picked=char();
  const q=$('#rosterSearch').value.trim().toLowerCase();
  $('#rosterList').innerHTML=ROSTER.characters.filter(c=>[c.nickname,humanCharacter(c.monsterId),c.monsterId].join(' ').toLowerCase().includes(q)).map(c=>{
    let pow='—';try{validateBuildCaps(c);pow=formatPower(E.core(DB,stateFor(c)).power)}catch(e){pow='Incomplete build'}
-   return `<div class="rosterTile"><button class="rosterEntry ${c.saveId===picked.saveId?'active':''}" data-pick="${esc(c.saveId)}">${iconHTML('Monster',c.monsterId,'rosterPortrait')}<span class="rosterCopy"><strong>${colorDot(DB.Monster[c.monsterId].Element)} ${esc(c.nickname||humanCharacter(c.monsterId))}</strong><small>${c.nickname?esc(humanCharacter(c.monsterId))+' · ':''}Lv.${esc(c.level)}</small><em>${esc(pow)} Power</em></span></button><button type="button" class="quickBtn rosterMax" data-roster-max="${esc(c.saveId)}" title="Maximize this build">MAX</button></div>`;
+   return `<div class="rosterTile"><button class="rosterEntry ${c.saveId===picked.saveId?'active':''}" data-pick="${esc(c.saveId)}">${iconHTML('Monster',c.monsterId,'rosterPortrait')}<span class="rosterCopy"><strong>${colorDot(DB.Monster[c.monsterId].Element)} ${esc(c.nickname||humanCharacter(c.monsterId))}</strong><small>${c.nickname?esc(humanCharacter(c.monsterId))+' · ':''}Lv.${esc(c.level)} · Leader ${esc(accountFor(c).leader)}</small><small>${esc((c===char()?ROSTER.leaderName:c.buildLeaderName)||"Manual profile")}${c.sharedBuildId?" · Shared build":""}</small><em>${esc(pow)} Power</em></span></button><button type="button" class="quickBtn rosterMax" data-roster-max="${esc(c.saveId)}" title="Maximize this build">MAX</button></div>`;
  }).join('')||'<p class="hint">No saved builds match your filter.</p>';
 }
 // Native sticky positioning; image participates in grid sizing. No scroll listener.
@@ -135,7 +172,7 @@ function drawCharacter(){const c=char(),m=DB.Monster[c.monsterId];
  const art=ART.full?.[c.monsterId],img=$('#configArtImage');$('#configArt').hidden=!art;if(art){if(img.getAttribute('src')!==art)img.src=art;}else img.removeAttribute('src');
  const portrait=iconSrc('Monster',c.monsterId);$('#heroPortrait').hidden=!portrait;$('#heroPortraitFallback').hidden=!!portrait;if(portrait)$('#heroPortrait').src=portrait;
  $('#viewFullArtBtn').hidden=!ART.full?.[c.monsterId];
- $('#characterSubtitle').textContent=c.nickname?`Saved build: ${c.nickname}`:'Character build';
+ $('#characterSubtitle').textContent=(c.nickname?'Saved build: '+c.nickname:'Character build')+' · '+(ROSTER.leaderName?ROSTER.leaderName+' (snapshot)':'Manual profile')+' · Leader Lv. '+ROSTER.account.leader;
  $('#saveNickname').value=c.nickname||'';
  $('#baseStats').innerHTML=`<span class="baseStatHeading">Base attributes</span>${E.BASE.map(k=>`<div class="baseStatRow">${statLabel(k)}<b>${formatPower(m[k])}</b></div>`).join('')}`;
  const role=$('#attackRole');if(role)role.textContent=window.ParanoizeAttackRoles?.[c.monsterId]||'';
@@ -217,14 +254,14 @@ function commitBuildTool(mode){
   let result,goal=$('#optimizeGoal').value;
   if(mode==='optimize')result=optimizeLoadout(next,goal);
   else result=applyRuneLoadout(next,[0,1,2].map(i=>$('#bulkRune'+i).value),Number($('#bulkRuneLevel').value));
-  validateBuildCaps(next);const calculated=E.calculate(DB,stateFor(next),false);
+  next.buildAccount=clone(ROSTER.account);validateBuildCaps(next);const calculated=E.calculate(DB,stateFor(next),false);
   Object.assign(current,next);drawEquipment();paint();queueSave();
   status.textContent=(mode==='optimize'?`Optimized ${shortStat(goal)} · ${result.recipe.map(shortStat).join(' / ')} · ${next.spirits.filter(x=>x.id).length} accessories. `:'Rune loadout applied. ')+`${result.applied} eligible pieces updated; ${result.skipped} empty or locked pieces skipped. Power ${formatPower(calculated.power)}.`;
   record(status.textContent);
  }catch(e){status.textContent=e.message;}
 }
 
-function drawEquipment(){const c=char();drawBuildTools();
+function drawEquipment(){const c=char();drawBuildTools();const panel=$('#investmentPresets');if(panel&&!panel.innerHTML)panel.innerHTML=ParanoizeInvestmentPresets.markup(c);
  $('#itemCards').innerHTML=[itemCard('memory','Memory','PostCard',c.memory),itemCard('main','Weapon','Accessory',c.main),itemCard('sub0','Armor / shield 1','SubAccessory',c.subs[0]),itemCard('sub1','Armor / shield 2','SubAccessory',c.subs[1])].join('');
  $('#spirits').innerHTML=c.spirits.map((sp,i)=>sharedControls().spiritCard(sp,i)).join('');
 }
@@ -266,7 +303,7 @@ function paint(){try{const c=char();validateBuildCaps(c);const s=stateFor(c),r=E
 function record(message){const stamp=new Date().toLocaleTimeString();logEntries.unshift({stamp,message});logEntries=logEntries.slice(0,90);$('#eventLog').innerHTML=logEntries.map(x=>`<div><time>${esc(x.stamp)}</time> ${esc(x.message)}</div>`).join('')}
 function saveStatus(message,type=''){$('#saveStatus').textContent=message;$('#saveStatus').className='saveStatus '+type}
 function queueSave(){saveStatus('Changes not yet saved');clearTimeout(saveTimer);saveTimer=setTimeout(()=>writeSave(),700)}
-async function writeSave(){clearTimeout(saveTimer);const payload=clone(ROSTER);saveStatus('Saving…');saving=saving.catch(()=>{}).then(async()=>{
+async function writeSave(){clearTimeout(saveTimer);rememberAccount();const payload=clone(ROSTER);saveStatus('Saving…');saving=saving.catch(()=>{}).then(async()=>{
   const resp=await fetch('/api/roster',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const body=await resp.json();if(!resp.ok)throw Error(body.error||`HTTP ${resp.status}`);
   saveStatus('Saved in this browser','good');localFallback=false;
@@ -279,27 +316,10 @@ function changeControl(el){if(busyRendering)return;
  if(el.type==='number'){let value=n(el.value,n(el.min));value=Math.max(el.min===''?-Infinity:n(el.min),Math.min(el.max===''?Infinity:n(el.max),value));el.value=String(value);}
 
  const c=char(),a=ROSTER.account,old=RESULT?.power;
- if(el.dataset.account){a.leader=Math.max(1,Math.min(CAPS.leader,n(el.value,1)));drawCharacter();drawEquipment();}
+ if(el.dataset.account){a.leader=Math.max(1,Math.min(CAPS.leader,n(el.value,1)));$('#leaderSlider').value=a.leader;drawCharacter();drawEquipment();}
  else if(el.dataset.character){const key=el.dataset.character;if(key==='potentialPercent'){c.potential=ParanoizePlannerControls.potentialRaw(el.value,E.maxPotential(DB,a.leader,c.monsterId));drawCharacter();}else c[key]=n(el.value);if(key==='potential'){c.potential=Math.round(c.potential);drawCharacter();}if(key==='limitBreak'){c.limitBreak=Math.max(0,Math.min(E.maxLimitBreak(DB,c.monsterId),Math.trunc(c.limitBreak)));c.level=Math.min(c.level,E.maxCharacterLevel(DB,c.monsterId,c.limitBreak));drawCharacter();}else if(key==='level'){sharedControls().setLevel(c.level);drawCharacter();}else if(key==='awakening')drawCharacter();}
- else if(el.dataset.equip){const item=equipAt(el.dataset.equip),key=el.dataset.property;
-  if(key==='historyStat'||key==='arcaneStat')return; // Legacy controls cannot override fixed assignments.
-  if(['trackIndex','peculiarity','history','arcane'].includes(key)&&!E.equipmentProgressionEligible(DB,item,slotKind(el.dataset.equip))){drawEquipment();return;}
-  if(el.dataset.runeFamily!==undefined){const i=n(el.dataset.runeFamily),family=gemFamilies()[el.value],oldLevel=DB.Gem[item.runes[i]]?.Level||1;const candidate=family?.find(x=>x.level===oldLevel)?.id||family?.[0]?.id||'';if(!E.runeAllowed(DB,item,candidate,i)){drawEquipment();return;}item.runes[i]=candidate;drawEquipment();}
-  else if(el.dataset.runeLevel!==undefined){const i=n(el.dataset.runeLevel),rs=gemFamilies()[gemFamily(item.runes[i])]||[];const candidate=rs.find(x=>x.level===n(el.value))?.id||item.runes[i];if(!E.runeAllowed(DB,item,candidate,i)){drawEquipment();return;}item.runes[i]=candidate;drawEquipment();}
-  else if(el.dataset.rune!==undefined){const i=n(el.dataset.rune);if(!E.runeAllowed(DB,item,el.value,i)){drawEquipment();return;}item.runes[i]=el.value;}
-  else if(key){if(key==='id'){const kind=el.dataset.equip==='main'?'Accessory':el.dataset.equip==='memory'?'PostCard':'SubAccessory';if(!isSelectable(kind,el.value,el.dataset.equip)&&el.value){drawEquipment();return}}item[key]=key==='id'?el.value:key==='peculiarity'?Math.max(0,Math.min(upgradeRankCap(),Math.trunc(n(el.value)))):['history','arcane'].includes(key)?Math.max(0,Math.min(CAPS[key],Math.trunc(n(el.value)))):key==='trackIndex'?Math.max(0,Math.min(equipTrackCap(slotKind(el.dataset.equip),item.id),Math.trunc(n(el.value)))):n(el.value);if(key==='id'){item.trackIndex=0;item.runes=['','',''];item.peculiarity=0;item.history=0;item.arcane=0;item.awakening=0;}}
-  if(key==='id'||key==='trackIndex'||key==='awakening'||key==='peculiarity'||el.dataset.rune!==undefined)drawEquipment();
- }
- else if(el.dataset.spirit!==undefined){
-  const i=n(el.dataset.spirit),item=c.spirits[i],key=el.dataset.property;
-  if(key==='category'){
-   if(el.value&&!E.spiritCategoryAllowed(DB,c,el.value,i)){drawEquipment();return}
-   if(el.value!==spiritCategory(item)){item.id='';item.level=1;}
-   item.category=el.value;drawEquipment();
-  }else if(key==='id'){
-   if(el.value&&(!isSelectable('Spirit',el.value,i)||DB.Spirit[el.value].Stat!==spiritCategory(item))){drawEquipment();return}
-   item.category=spiritCategory(item);item.id=el.value;if(item.id)item.category=DB.Spirit[item.id].Stat;drawEquipment();
-  }else item.level=Math.max(1,Math.min(spiritMax(item.id),Math.trunc(n(el.value,1))));
+ else if(el.dataset.equip||el.dataset.spirit!==undefined){
+  if(!sharedControls().change(el.dataset,el.value)){drawEquipment();return;}drawEquipment();
  }
  else if(el.dataset.research){const id=el.dataset.research,row=E.normalizeResearch(DB,id,a.research[id]);const key=el.dataset.researchKey;
   if(key==='level'){row.level=n(el.value);row.mode='auto';}else if(key==='mode')row.mode=el.value;else if(row.mode==='manual')row[key]=n(el.value);
@@ -331,9 +351,27 @@ function buildTextReport(c=char(),r=E.calculate(DB,stateFor(c))){
  lines.push('','Note: removal impacts and progression deltas overlap and must not be summed. The combined equipment and set impacts are separate full-build comparisons.');return lines.join('\r\n');
 }
 function downloadFile(name,contents,type='application/json'){const blob=new Blob([contents],{type}),url=URL.createObjectURL(blob),tag=document.createElement('a');tag.href=url;tag.download=name;document.body.appendChild(tag);tag.click();tag.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
-async function saveReusableBuild(){const c=char();if(!c)return;const name=prompt('Name this reusable character build',c.nickname||humanCharacter(c.monsterId));if(name===null)return;try{const row=ParanoizeAccounts.makeBuild(name,c,ROSTER.account);const r=await fetch('/api/workspace'),w=await r.json();if(!r.ok||w.error)throw Error(w.error||r.status);const next=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...w,characterBuilds:[...(w.characterBuilds||[]),row]})});const j=await next.json();if(!next.ok||j.error)throw Error(j.error||next.status);saveStatus('Reusable build saved to Squad Library','good');}catch(e){showError(e);saveStatus('Reusable build not saved','bad');}}
-function setupEvents(){$('#leaderSlider').addEventListener('input',e=>{$('[data-account="leader"]').value=e.target.value;});$('#leaderSlider').addEventListener('change',()=>changeControl($('[data-account="leader"]')));setupConfigArt();$("#saveReusableBuild").addEventListener("click",saveReusableBuild);$('#optimizeBtn').addEventListener('click',()=>commitBuildTool('optimize'));$('#bulkRuneApply').addEventListener('click',()=>commitBuildTool('runes'));document.addEventListener('change',e=>{if(e.target.matches('input[data-account],input[data-character],input[data-equip],select[data-equip],input[data-spirit],select[data-spirit],input[data-research],select[data-research]'))changeControl(e.target)});
- $('#rosterList').addEventListener('click',e=>{const max=e.target.closest('[data-roster-max]');if(max){const c=ROSTER.characters.find(x=>x.saveId===max.dataset.rosterMax);if(c){maxCharacter(c);ROSTER.activeId=c.saveId;renderAll();queueSave();record('Maximized '+humanCharacter(c.monsterId));}return;}const btn=e.target.closest('[data-pick]');if(!btn)return;ROSTER.activeId=btn.dataset.pick;renderAll();queueSave();record('Selected '+humanCharacter(char().monsterId))});
+async function saveReusableBuild(){const c=char();if(!c)return;const name=prompt('Name this shared character build',c.nickname||humanCharacter(c.monsterId));if(name===null)return;try{
+  rememberAccount();validateBuildCaps(c);E.calculate(DB,stateFor(c),false);
+  const w=await ParanoizeLeaderProfiles.workspace(),previous=(w.characterBuilds||[]).find(r=>r.id===c.sharedBuildId);
+  if(previous&&previous.savedAt!==c.sharedSavedAt&&!confirm('This shared build changed on another page. Overwrite the newer shared version?'))return;
+  const row=ParanoizeAccounts.makeBuild(name,c,ROSTER.account,ROSTER.leaderProfileId||null,ROSTER.leaderName||'');if(previous)row.id=previous.id;
+  const next=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...w,characterBuilds:[...(w.characterBuilds||[]).filter(r=>r.id!==row.id),row]})});const j=await next.json();if(!next.ok||j.error)throw Error(j.error||next.status);
+  c.sharedBuildId=row.id;c.sharedSavedAt=row.savedAt;c.sharedFingerprint=fingerprint(c);c.sharedAccountFingerprint=hashContext(c.buildAccount);c.nickname=row.name;renderAll();await writeSave();saveStatus('Shared build saved to Squad Library','good');
+ }catch(e){showError(e);saveStatus('Reusable build not saved','bad');}}
+function setupEvents(){
+ $('#refreshSharedBuilds').addEventListener('click',async()=>{try{rememberAccount();const added=await refreshSharedBuilds();if(!ROSTER.characters.some(c=>c.saveId===ROSTER.activeId))ROSTER.activeId=ROSTER.characters[0].saveId;restoreAccount(char());renderAll();mountBuildAccount();queueSave();record('Refreshed shared builds: '+added);}catch(e){showError(e);}});
+ $('#investmentPresets').addEventListener('click',e=>{const b=e.target.closest('[data-invest-preset],[data-apply-rune-preset]');if(!b)return;
+  const choice=ParanoizeInvestmentPresets.selection(b),out=choice.panel.querySelector('[data-preset-status]');try{
+   if(!confirm(b.dataset.investPreset?'Replace progression and gear on this character?':'Replace runes on all eligible gear?'))return;
+   const c=char(),next=clone(c);let msg;
+   if(b.dataset.investPreset){const r=ParanoizeInvestmentPresets.apply(DB,E,next,ROSTER.account,b.dataset.investPreset,choice.mode,choice.stars,undefined,choice.accessories);Object.assign(next,r.character);msg='Applied '+b.dataset.investPreset+' preset. '+r.notes.join(' · ');}
+   else{const r=ParanoizeInvestmentPresets.runes(DB,E,next,ROSTER.account,choice.mode,choice.level);msg=r.applied+' eligible pieces updated; '+r.skipped+' skipped.';}
+   next.buildAccount=clone(ROSTER.account);validateBuildCaps(next);E.calculate(DB,{...next,...ROSTER.account},false);Object.assign(c,next);renderAll();queueSave();out.textContent=msg;record(msg);
+  }catch(e){out.textContent=e.message;}
+ });
+$('#leaderSlider').addEventListener('input',e=>{$('[data-account="leader"]').value=e.target.value;});$('#leaderSlider').addEventListener('change',()=>changeControl($('[data-account="leader"]')));setupConfigArt();$("#saveReusableBuild").addEventListener("click",saveReusableBuild);$('#optimizeBtn').addEventListener('click',()=>commitBuildTool('optimize'));$('#bulkRuneApply').addEventListener('click',()=>commitBuildTool('runes'));document.addEventListener('change',e=>{if(e.target.matches('input[data-account],input[data-character],input[data-equip],select[data-equip],input[data-spirit],select[data-spirit],input[data-research],select[data-research]'))changeControl(e.target)});
+ $('#rosterList').addEventListener('click',e=>{const max=e.target.closest('[data-roster-max]');if(max){const c=ROSTER.characters.find(x=>x.saveId===max.dataset.rosterMax);if(c){selectBuild(c.saveId);maxCharacter(c);renderAll();queueSave();record('Maximized '+humanCharacter(c.monsterId));}return;}const btn=e.target.closest('[data-pick]');if(!btn)return;selectBuild(btn.dataset.pick);queueSave();record('Selected '+humanCharacter(char().monsterId))});
  $('#rosterSearch').addEventListener('input',drawRoster);
  $('#newMonster').addEventListener('change',drawNewMonsterPreview);
  $('#browseCharactersBtn').addEventListener('click',()=>openPicker({kind:'Monster',selected:$('#newMonster').value}));
@@ -347,16 +385,16 @@ function setupEvents(){$('#leaderSlider').addEventListener('input',e=>{$('[data-
  $('#assetPicker').addEventListener('click',e=>{if(e.target.id==='assetPicker')closePicker();const btn=e.target.closest('[data-iconpick]');if(btn)selectFromPicker(btn.dataset.iconpick)});
  $('#assetSearch').addEventListener('input',drawPicker);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#assetPicker').hidden)closePicker()});
- $('#addCharacterBtn').addEventListener('click',()=>{const id=$('#newMonster').value;if(!DB.Monster[id])return;const c=newCharacter(id);ROSTER.characters.push(c);ROSTER.activeId=c.saveId;renderAll();queueSave();record('Added '+humanCharacter(id))});
- $('#duplicateBtn').addEventListener('click',()=>{const c=clone(char());c.saveId=`copy-${Date.now()}-${seq++}`;c.nickname=(c.nickname||humanCharacter(c.monsterId))+' (copy)';ROSTER.characters.push(c);ROSTER.activeId=c.saveId;renderAll();queueSave();record('Duplicated build')});
- $('#deleteBtn').addEventListener('click',()=>{if(ROSTER.characters.length===1)return alert('Keep at least one saved character. Add another before deleting this one.');const c=char();if(!confirm('Delete saved build '+(c.nickname||humanCharacter(c.monsterId))+'?'))return;ROSTER.characters=ROSTER.characters.filter(x=>x.saveId!==c.saveId);ROSTER.activeId=ROSTER.characters[0].saveId;renderAll();queueSave();record('Deleted build')});
+ $('#addCharacterBtn').addEventListener('click',()=>{const id=$('#newMonster').value;if(!DB.Monster[id])return;const c=newCharacter(id);rememberAccount();c.buildAccount=clone(ROSTER.account);c.buildLeaderProfileId=ROSTER.leaderProfileId||null;c.buildLeaderName=ROSTER.leaderName||'';ROSTER.characters.push(c);selectBuild(c.saveId);queueSave();record('Added '+humanCharacter(id))});
+ $('#duplicateBtn').addEventListener('click',()=>{rememberAccount();const c=clone(char());for(const k of ['sharedBuildId','sharedSavedAt','sharedFingerprint','sharedAccountFingerprint'])delete c[k];c.saveId=`copy-${Date.now()}-${seq++}`;c.nickname=(c.nickname||humanCharacter(c.monsterId))+' (copy)';ROSTER.characters.push(c);selectBuild(c.saveId);queueSave();record('Duplicated build')});
+ $('#deleteBtn').addEventListener('click',async()=>{if(ROSTER.characters.length===1)return alert('Keep at least one saved character. Add another before deleting this one.');const c=char();if(!confirm('Delete saved build '+(c.nickname||humanCharacter(c.monsterId))+'?'))return;if(c.sharedBuildId){if(!confirm('Also delete this reusable build from the shared Squad Builder roster? Saved squads are not changed.'))return;try{const w=await ParanoizeLeaderProfiles.workspace();const row=(w.characterBuilds||[]).find(r=>r.id===c.sharedBuildId);if(row&&row.savedAt!==c.sharedSavedAt)throw Error('Shared build changed. Refresh before deleting.');const r=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...w,characterBuilds:(w.characterBuilds||[]).filter(r=>r.id!==c.sharedBuildId)})});if(!r.ok)throw Error((await r.json()).error||'Shared deletion failed');}catch(e){showError(e);return;}}ROSTER.characters=ROSTER.characters.filter(x=>x.saveId!==c.saveId);ROSTER.activeId=ROSTER.characters[0].saveId;restoreAccount(char());renderAll();mountBuildAccount();queueSave();record('Deleted build')});
  $('#saveNickname').addEventListener('input',e=>{char().nickname=e.target.value;drawRoster();queueSave()});
  $('#saveNowBtn').addEventListener('click',async()=>{await writeSave();record('Saved to this browser')});
  $('#connectionSearch').addEventListener('input',drawConnections);
  $('#connectionCards').addEventListener('change',e=>{const id=e.target.dataset.connectionSelect;if(!id)return;const c=ROSTER.account.connections;c.selected=e.target.checked?[...new Set([...c.selected,id])]:c.selected.filter(x=>x!==id);drawAccount();paint();queueSave();});
  for(const [id,all] of [['connectionNone',false],['connectionAll',true]])$('#'+id).addEventListener('click',()=>{setConnections(all);drawAccount();paint();queueSave();});
  for(const [id,level] of [['researchZeroBtn',0],['researchHalfBtn',420],['researchMaxBtn',840]])$('#'+id).addEventListener('click',()=>{setResearch(level);renderAll();queueSave();});
- $('#accountMaxBtn').addEventListener('click',()=>{maxAccount();renderAll();queueSave();record('Maximized shared account');});
+ $('#accountMaxBtn').addEventListener('click',()=>{maxAccount();renderAll();queueSave();record('Maximized selected build account');});
  $('#characterMaxBtn').addEventListener('click',()=>{maxCharacter(char());renderAll();queueSave();record('Maximized character build');});
  document.addEventListener('click',e=>{
   const quick=e.target.closest('[data-quick]');if(quick){const el=quick.closest('.field')?.querySelector('input[type="number"],select');if(!el||el.disabled)return;const pct=n(quick.dataset.quick)/100,min=n(el.min||el.dataset.min),max=n(el.max||el.dataset.max);let v=pct===0?min:Math.max(min,Math.round(max*pct));if(el.dataset.property==='trackIndex'&&pct===.5){const item=equipAt(el.dataset.equip),kind=slotKind(el.dataset.equip),rs=itemRows(kind,item.id).slice(0,equipTrackCap(kind,item.id)+1),target=rs.at(-1).Level/2;v=rs.reduce((best,r,i)=>Math.abs(r.Level-target)<Math.abs(rs[best].Level-target)?i:best,0);}el.value=String(v);changeControl(el);return;}
@@ -368,7 +406,7 @@ function setupEvents(){$('#leaderSlider').addEventListener('input',e=>{$('[data-
   const runes=e.target.closest('[data-max-runes]');if(runes){const item=equipAt(runes.dataset.maxRunes);if(!E.runeEligible(DB,item,slotKind(runes.dataset.maxRunes)))return;item.runes=item.runes.map(id=>id?gemMax(id):'');drawEquipment();paint();queueSave();return;}
   if(e.target.closest('#linkedMemoryBtn')){const c=char(),id=linkedMemory(c.monsterId);if(id&&isSelectable('PostCard',id,'memory')){replaceItem(c.memory,id,true);drawEquipment();paint();queueSave();}}
  });
- $('#exportRosterBtn').addEventListener('click',()=>downloadFile('paranoize_roster.json',JSON.stringify(ROSTER,null,2)));
+ $('#exportRosterBtn').addEventListener('click',()=>{rememberAccount();downloadFile('paranoize_roster.json',JSON.stringify(ROSTER,null,2));});
  $('#exportTextBtn').addEventListener('click',()=>{if(RESULT)downloadFile('paranoize_'+char().monsterId+'_build.txt',buildTextReport(char(),RESULT),'text/plain;charset=utf-8');});
 }
 (async function init(){try{
@@ -377,5 +415,6 @@ function setupEvents(){$('#leaderSlider').addEventListener('input',e=>{$('[data-
  $('#newMonster').innerHTML=Object.keys(DB.Monster).filter(id=>isSelectable('Monster',id)).sort((a,b)=>rarityRank('Monster',b)-rarityRank('Monster',a)||humanCharacter(a).localeCompare(humanCharacter(b))).map(id=>`<option value="${esc(id)}" ${id==='MinamiSwim'?'selected':''}>${esc(monsterName(id))}</option>`).join('');
  let response;try{response=await fetch('/api/roster');if(!response.ok)throw Error(`HTTP ${response.status}`);const saved=await response.json();ROSTER=saved.roster?normalizeRoster(saved.roster):defaultRoster()}catch(e){ROSTER=defaultRoster();localFallback=true;saveStatus('Browser save unavailable — export JSON','bad');showError(new Error('Browser storage is unavailable. '+e.message))}
  if(!localFallback)saveStatus('Ready — changes auto-save');
- renderAll();setupEvents();ParanoizeLeaderProfiles.mount(document.getElementById('sharedAccountSetup'),{selected:ROSTER.leaderProfileId||'',getAccount:()=>ROSTER.account,onApply:(a,p)=>{ROSTER.account=ParanoizeLeaderProfiles.normalize(DB,E,a,connectionSeeds());ROSTER.leaderProfileId=p.id;renderAll();queueSave();},onSave:p=>{ROSTER.leaderProfileId=p.id;queueSave();}});drawNewMonsterPreview();$('#loadStatus').hidden=true;record(`Loaded ${ROSTER.characters.length} saved build(s)`);
+ initializeBuildAccounts();try{await refreshSharedBuilds();if(!ROSTER.characters.some(c=>c.saveId===ROSTER.activeId))ROSTER.activeId=ROSTER.characters[0].saveId;restoreAccount(char());}catch(e){console.warn('Shared roster unavailable',e);}
+ renderAll();setupEvents();mountBuildAccount();drawNewMonsterPreview();$('#loadStatus').hidden=true;record(`Loaded ${ROSTER.characters.length} saved build(s)`);
  }catch(e){$('#loadStatus').textContent='Unable to initialize calculator';showError(e)}})();

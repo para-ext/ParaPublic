@@ -1,4 +1,16 @@
-# Paranoize Lab — Limited Testing / Public Alpha 10.9
+# Paranoize Lab — Limited Testing / Public Alpha 11.0
+
+**10.17 — About, awakening stars and banner refresh:** Apply over Alpha 10.16 / DevLab v0.12.52. See ABOUT_BANNER_UPDATE_GUIDE.md.
+**10.16 — Status carry context and skill previews:** Apply over Alpha 10.15 / DevLab v0.12.51. See RECOMMENDER_STATUS_CONTEXT_GUIDE.md.
+**10.15 conditional carries and investment allocation:** Apply over Alpha 10.14 / DevLab v0.12.50. See RECOMMENDER_CONDITIONAL_GUIDE.md.
+
+**10.14 carry and tempo tuning:** Apply over Alpha 10.13 / DevLab v0.12.49. See RECOMMENDER_TEMPO_GUIDE.md.
+
+**10.13 role labels and context checks:** Apply over Alpha 10.12 / DevLab v0.12.48. See RECOMMENDER_CONTEXT_GUIDE.md.
+**10.12 recommender overhaul:** Apply over Alpha 10.11 / DevLab v0.12.47. See RECOMMENDER_OVERHAUL_GUIDE.md.
+**10.11 preset and Encyclopedia patch:** Apply over Public Alpha 10.10 / DevLab v0.12.46. See PRESET_ENCYCLOPEDIA_GUIDE.md. Recommender scoring unchanged.
+
+**10.10 UI and shared builder patch:** See UI_INVESTMENT_PRESETS_GUIDE.md. Apply over Alpha 10.9 / DevLab v0.12.45; no recommender scoring changes.
 
 **10.7 recommender patch:** Apply over Public Alpha 10 or later / DevLab v0.12.36 or later. Preserves existing saves and custom rules. See RECOMMENDER_INVESTMENT_GUIDE.md for scoring changes and tests.
 

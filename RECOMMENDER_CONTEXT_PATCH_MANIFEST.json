@@ -1,0 +1,25 @@
+{
+  "edition": "ParaPublic",
+  "from": "Public Alpha 10.12 / DevLab v0.12.48",
+  "to": "Public Alpha 10.13 / DevLab v0.12.49",
+  "files": {
+    "war.html": "0ef62bd91fcfd0d0fe398a5f9633297bb7aeb82affd04f3a2c136d84512a7e2b",
+    "recommender_preview.js": "9927d4b7e8ed2e134f438c45d02e023e89ea42b6d71d00afb2da84d1de5889da",
+    "character_reference.js": "0fc8bea0d8b94ce3021d17e8071710895698eff4da143fc175738b2253e99540",
+    "index.html": "417d2bc4cd447ae45a68cb9e4717e406b903c75a33de93b7b44c543ef640c00c",
+    "styles.css": "209dfbd297cb125222cfb18546eedc030aebfe760844fab0cd64fd5ed7202426",
+    "encyclopedia.js": "e978fa0a3a8162153c4bde82c032243b393afdf13b149abc1cde3ee4fca7b47c",
+    "recommender.html": "9032ce8e7c5c49613c99085229a64f91dadb9d17d816d993c4e0d137204b1ec1",
+    "ruins.html": "4eeb27bbfc2103d28fe834236f0e863b771aa2e49608cd135eaf6baaf617ba22",
+    "RECOMMENDER_CONTEXT_GUIDE.md": "5c188fbfc4e21a81c56396ae799d6b28bd40ba3aa298746087235888062e4cb8",
+    "workspace.html": "1042f62a764abbc322458ed58d1996022419bdb4f482470d78b629cf0cbb5f8e",
+    "recommender.css": "3b1b965893ec3594c04a3f237e7dc4b568160754cb06e592f4a3e1989c0e74cd",
+    "recommender_engine.js": "3bf601cc4a943d3ac0f44d28628cc9b7ec602c14ff83fa11fb44085e6fc8d1a3",
+    "recommender_worker.js": "ae59167453a1f688cb1783ebdec201c832e7b3c374d96886cc3badd1342f48da",
+    "README.md": "cb26226ba843780e320633c31f6ac08930bce42ff115e803ffb32126eb2c2292",
+    "upgrade_cost.html": "41559a75d3ca1f3286bbacc697f3c8f4d998b97e549095c6fd868e9faf47ab44",
+    "banners.html": "fa0645302f18f8c66c9bd353cf8eba364ee6e6aa685bb533eab7f993727ce64c",
+    "recommender_ui.js": "72931a3eb11ee03cc3e198082a8116f8f38701544c74e60082dc6339d1636da4",
+    "integration_tests/test_recommender_context_v01249.cjs": "bd59890d4d3c5272bceb7efdd5288134599f02f093af121bbc2933d5dd07b87c"
+  }
+}

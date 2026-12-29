@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path');
+const root=path.resolve(process.argv[2]||path.join(__dirname,'..')),w={},ctx={window:w,console},read=f=>fs.readFileSync(path.join(root,f),'utf8');
+for(const f of ['embedded_data','localization','encyclopedia_data','encyclopedia_sections','attack_roles','skill_intelligence','chest_reference'])vm.runInNewContext(read('assets/'+f+'.js'),ctx);
+const E=require(path.join(root,'recommender_engine.js')),P=require(path.join(root,'recommender_preview.js')),X=require(path.join(root,'recommender_explain.js')),C=E.buildCatalog(w.ParanoizeEmbedded.gameData,w.ParanoizeEncyclopediaData,w.ParanoizeEncyclopediaSections,w.ParanoizeLocalization),D=require(path.join(root,'assets/recommender_defaults.json'));
+function state(ids=[],extra={}){const s={...structuredClone(D),squad:[...ids,...Array(6-ids.length).fill(null)],...extra};s.core=E.liveCore(s,C);return s;}
+const role=id=>E.presentation(C[id],E.referenceState()).roles.map(t=>t.label);
+assert(role('RosaReg').includes('Independent carry'));assert(role('ReikaUni').includes('Assassin'));assert(role('ReikaUni').includes('Poison support'));assert(role('RyuKendo').includes('Conditional carry'));
+assert.equal(E.presentation(C.RosaReg,state()).investment.factor,1);assert.equal(E.presentation(C.RosaReg,state([],{_planning:{RosaReg:{tier:'low',role:'support'}}})).investment.tier,'Low');
+assert(E.presentation(C.BearAltR,state()).investment.bombException);
+const R=E.skillsFor(C.ReikaUni,state());const mass=R.find(s=>s.name==='Mass Poison Strike EX');assert.equal(mass.aiPriority,700);assert.equal(E.skillClassLabels[E.classifySkill(mass)],'Special Ability');assert(E.aiOpportunityFactor(mass,R,E.strategyOf(state()),'opening')<1);
+const jinRows=E.skillsFor(C.JinReg,state()),main=jinRows.find(s=>s.tags.includes('killing_spree')),p=E.strategyOf(state());assert(E.killReadiness(jinRows,main,p,{_enemy:{guard:true,endure:true,heal:true}})<E.killReadiness(jinRows,main,p,{}));
+const noStatus=E.carryProfile(C.ReikaUni,state()),supplied=E.carryProfile(C.ReikaUni,state(),{poison:.9});assert(supplied.burst>=noStatus.burst&&noStatus.sustained===0);
+const five=state(['MinamiSwim','MeisaReg','NayuSwim','ReikaUni','RosaSwim']);const all=E.rank(C,five),found=E.rank(C,five,{search:'Reika'});assert(found.length&&found.every(r=>r.rank===all.find(x=>x.id===r.id).rank));assert.deepEqual(found.map(r=>[r.id,r.rank,r.score]),E.filterRanked(all,C,'Reika').map(r=>[r.id,r.rank,r.score]));
+const six=state([...five.squad.slice(0,5),all[0].id]),swaps=E.rankSwaps(C,six),searched=E.rankSwaps(C,six,{search:'Rosa'});assert.deepEqual(searched.rows.map(r=>[r.id,r.slot,r.rank,r.delta]),E.filterRanked(swaps.rows,C,'Rosa').map(r=>[r.id,r.slot,r.rank,r.delta]));assert(swaps.rows.every(r=>r.slot!==5||r.finalContextDelta>0));assert(swaps.rows.every(r=>r.slot!==5)); // current top sixth
+const reverse=state(['MinamiSwim','RenjiUni','JinJapan','MeisaReg','DaichiReg']);const top=E.rank(C,reverse)[0];assert.equal(top.id,'MinamiReg');reverse.squad[5]=top.id;const checked=E.rankSwaps(C,reverse,{slot:5});assert(checked.blockedFinalContext>0);assert.equal(checked.rows.length,0);
+const weak=state([...five.squad.slice(0,5),'JiroReg']);const improvements=E.rankSwaps(C,weak,{slot:5});assert(improvements.rows.some(r=>r.id==='MinamiReg'&&r.delta>0&&r.finalContextDelta>0));
+console.log('Blocked actual last-slot reversal',reverse.squad.map(id=>C[id].name),checked.blockedFinalContext);
+const hover=P.markup('ReikaUni',w.ParanoizeEmbedded.gameData,w.ParanoizeEncyclopediaData,w.ParanoizeSkillIntelligence,w.ParanoizeLocalization,{},w.ParanoizeEncyclopediaSections,E,C.ReikaUni);assert(hover.includes('Basic Attack')&&hover.includes('Special Ability')&&hover.includes('Triggered Effect'));
+// Run the actual encyclopedia functions in a minimal DOM environment.
+w.ParanoizeRecommender=E;vm.runInNewContext(read('character_reference.js'),ctx);
+const enc=read('encyclopedia.js'),cut=enc.indexOf('setupMechanicFilters();events();installSkillTips();showList();handleHash();');
+(async()=>{
+ await vm.runInNewContext(enc.slice(0,cut)+'window.qa={entries,roleBadges,skillBadge,skillHTML,card};})();',ctx);
+ const q=w.qa;assert(q.roleBadges('ReikaUni').includes('Assassin'));assert(q.skillBadge('PoisonAttackDoublePhys').includes('Basic Attack'));assert(q.skillHTML('PoisonEaterDoublePhys').includes('Special Ability'));assert(q.card(q.entries.find(e=>e.id==='RosaReg'&&e.type==='Monster')).includes('Independent carry'));assert(w.ParanoizeCharacterReference.preview(w.ParanoizeEmbedded.gameData,'ReikaUni',true).includes('Basic Attack'));
+ const ui=read('recommender_ui.js'),env={window:{...w,ParanoizeRecommender:E,ParanoizeRecommenderPreview:P,ParanoizeRecommenderExplain:X},document:{getElementById:()=>({dataset:{},querySelectorAll:()=>[]})},localStorage:{getItem:()=>null},location:{pathname:'/test/recommender.html'},console};
+ const ucut=ui.indexOf('const legacyArchetypeScopes=');vm.runInNewContext(ui.slice(0,ucut)+'window.qa={setState:s=>state=s,characterLink,investmentBadge,allocatedState,swapCard,rankings};})();',env);
+ const a=env.window.qa;a.setState(six);const plan=E.teamScore(six,C);const scoped=a.allocatedState('ReikaUni',plan.awakeningPlan,plan.entryPlan);assert(a.characterLink('ReikaUni',true,scoped).includes('Assassin'));assert(a.investmentBadge('ReikaUni',scoped,plan.awakeningPlan).includes('Damage-score weight'));assert(a.investmentBadge('ReikaUni',scoped,plan.awakeningPlan).includes('awakening'));if(swaps.rows.length)assert(a.swapCard(swaps.rows[0],new Set(),99).includes('Add · #'+swaps.rows[0].rank));
+ const html=read('recommender.html');assert(html.indexOf('recSearchField')<html.indexOf('id="recTagFilter"'));assert(read('index.html').includes('recommender_engine.js?v=01249'));
+ console.log('PASS: stable pick and swap ranks, last-slot guard, contextual readiness, AI priority, assassin readiness, actual role/investment/skill markup, encyclopedia and hover preview',root);
+})().catch(e=>{console.error(e);process.exitCode=1});

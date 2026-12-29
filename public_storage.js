@@ -46,11 +46,11 @@ async function api(path,options={}){
  const method=(options.method||'GET').toUpperCase();
  const key=path.slice(5);
  try{
-  if(key==='banners'&&method==='GET')return response(banners??=await getData('assets/public_banners.json'));
-  if(key==='recommender'||key==='recommender/validate')recDefault??=await getData('assets/recommender_defaults.json?v=pa10c');
+  if(key==='banners'&&method==='GET')return response(banners??=await getData('assets/public_banners.json?v=pa1017'));
+  if(key==='recommender'||key==='recommender/validate')recDefault??=await getData('assets/recommender_defaults.json?v=pa1017');
   if(method==='GET'){
    if(key==='roster')return response({roster:read(key,null)});
-   if(key==='recommender'){const x=read(key,recDefault);if((x.researchVersion||0)>=12)return response(x);const prev=await getData('assets/recommender_alpha11_defaults.json');if((x.researchVersion||0)>=10)return response(migrateRecommender(x,prev,recDefault));recAlpha9??=await getData('assets/recommender_alpha9_defaults.json');let y=x;if((x.researchVersion||0)<8){recPrevious??=await getData('assets/recommender_alpha7_defaults.json');y=migrateRecommender(x,recPrevious,recAlpha9);}return response(migrateRecommender(migrateRecommender(y,recAlpha9,prev),prev,recDefault));}
+   if(key==='recommender'){const x=read(key,recDefault);if((x.researchVersion||0)>=13){x.strategy.archetypeMin??=2;x.strategy.mainBudget??=2;for(const p of x.rulePresets||[])if(p.data?.strategy){p.data.strategy.archetypeMin??=2;if(recDefault.rulePresets.some(q=>q.id===p.id)&&p.data.strategy.mainBudget===3)p.data.strategy.mainBudget=2;p.data.strategy.mainBudget??=2;}return response(x);}const v12=await getData('assets/recommender_alpha1011_defaults.json');if((x.researchVersion||0)>=12)return response(migrateRecommender(x,v12,recDefault));const prev=await getData('assets/recommender_alpha11_defaults.json');let y=x;if((x.researchVersion||0)<10){recAlpha9??=await getData('assets/recommender_alpha9_defaults.json');if((x.researchVersion||0)<8){recPrevious??=await getData('assets/recommender_alpha7_defaults.json');y=migrateRecommender(x,recPrevious,recAlpha9);}y=migrateRecommender(y,recAlpha9,prev);}return response(migrateRecommender(migrateRecommender(y,prev,v12),v12,recDefault));}
    if(key==='workspace'||key==='squads')return response(read(key,defaults[key]));
    if(key==='opponents')return response({revision:0,opponents:[],fixtures:[],warSquads:{}});
    return response({error:'Feature unavailable'},404);

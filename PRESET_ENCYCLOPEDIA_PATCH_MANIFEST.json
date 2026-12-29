@@ -1,0 +1,22 @@
+{
+  "from": "Alpha 10.10",
+  "to": "Alpha 10.11",
+  "files": {
+    "PRESET_ENCYCLOPEDIA_GUIDE.md": "134e24396a9d42900f04f7319f677ff373fa74214dd685958e7a18bca123b3c8",
+    "README.md": "2c0ef879cae2d795f554f5eeeaef66baa75d41e7f4569bde52d7d61262b438bb",
+    "app.js": "731ff8b4ca25be9afe6da77ff2528dcf0046a33eb7e9bd49be3e1da718e74ff1",
+    "banners.html": "af9dd6eebe5f780b73f1bbbb948600a62c4bf8e545cfe3cd70213f887b5b9efe",
+    "encyclopedia.js": "59dbcf31dbbca1dbe2265547fbd2c72b0a38ed1ee9d3f666a23c34d203c99e1a",
+    "index.html": "ede10486c838f5ef8d83b8295d6827e6415fe25f9585b7e42a3c93b2ad9d6a52",
+    "integration_tests/test_encyclopedia_v01247.cjs": "cd3f334db3a58db99e4adbaa4706de41a9a54a54363811bcddc079008f4cc996",
+    "integration_tests/test_investment_presets_v01247.cjs": "e9e4dd81db8e1e0e18b14e8154705e85c7c76417545bc951986bb8cace666e16",
+    "planner_controls.js": "f72d0feeb6ce73a0fe183c615008f6f5db17eddc83023859001355d99393fa1f",
+    "recommender.html": "2056ca55776ab511429267a1270e32d2fa6d688ff7f716e84297d08fdcc01cd5",
+    "ruins.html": "1246d37733a76015de779a7f56543596cfaed410dbe910936fb0f2549f938b90",
+    "styles.css": "89f08e7cff025ca43b83fb6d386bd17912afa2ee1345bc4e1254ade2ed03a726",
+    "upgrade_cost.html": "a22a2210221495225fc5297ff9452962776b961610bf477cd64affc1c3fbb473",
+    "war.html": "af3a305b9267b827178b4c2a8d2c223737fcf2e9e4e6ffffbabf50cf407a7fd2",
+    "workspace.html": "792354ae83c047b20ce124641f87cc4c03d775515efe362a2161b9eae790504e",
+    "workspace_ui.js": "0afe2a92dabbcc40570850959b075cd8532d17b1a6ecb803778bf3cf894272ea"
+  }
+}

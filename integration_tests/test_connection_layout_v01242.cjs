@@ -10,6 +10,6 @@ for(const [i,card] of cards.entries()){
 const css=read('styles.css');
 assert.match(css,/\.sharedConnectionPicker \.connectionCard,\.connectionCards \.connectionCard\{display:grid;grid-template-columns:17px minmax\(0,1fr\) max-content/);
 assert.match(css,/\.connectionCards \.connectionThumbs\{display:flex;flex-wrap:nowrap;max-width:none;justify-content:flex-end/);
-assert.match(read('workspace.html'),/styles\.css\?v=(01242|pa10f)/);
+assert.match(read('workspace.html'),/styles\.css\?v=(01242|pa10f|01246)/);
 assert.equal(defs.filter(d=>d.members.length===4).length,2);
 console.log('PASS: shared 58-card layout markup, all portraits on two four-member cards, grid override and cache version',root);

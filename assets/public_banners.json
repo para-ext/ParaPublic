@@ -1,1 +1,1450 @@
-{"schemaVersion":1,"characters":{"TomoyaPara":{"id":"TomoyaPara","name":"Tomoya — Fading Hope","release":1775185200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"RyokoReg":{"id":"RyokoReg","name":"Ryoko — Wild Reminiscence","release":1775185200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"MinamiReg":{"id":"MinamiReg","name":"Minami — Not on a date, right?","release":1775790000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"ShokoSwim":{"id":"ShokoSwim","name":"Shoko — Beachside Predator","release":1776394800,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"YuiUni":{"id":"YuiUni","name":"Yui — Pure Beginnings","release":1776999600,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"ReikaReg":{"id":"ReikaReg","name":"Reika — Braving the Storm","release":1777604400,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"AnnaSwim":{"id":"AnnaSwim","name":"Anna — Alluring Illusion","release":1778209200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"JinReg":{"id":"JinReg","name":"Jin — Walk in Moonlight","release":1778554800,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"NayuReg":{"id":"NayuReg","name":"Nayu — One Track Mind","release":1778814000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"MinamiRoom":{"id":"MinamiRoom","name":"Minami — Justice Runs Hot","release":1780023600,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"MeisaReg":{"id":"MeisaReg","name":"Meisa — Last Words","release":1780628400,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"RyokoSwim":{"id":"RyokoSwim","name":"Ryoko — Earned Indulgence","release":1781233200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"RenjiUni":{"id":"RenjiUni","name":"Renji — Carrying the Torch","release":1781838000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"ErikaReg":{"id":"ErikaReg","name":"Erika — Fallen Bloodline","release":1782442800,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"ReikaUni":{"id":"ReikaUni","name":"Reika — Glimpse of Mundanity","release":1783047600,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"MinamiShip":{"id":"MinamiShip","name":"Minami — Conflicting Evidence","release":1783652400,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"RenjiOnsen":{"id":"RenjiOnsen","name":"Renji — Familiar Footsteps","release":1783998000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"YuiOnsen":{"id":"YuiOnsen","name":"Yui — Sparkling Hopes","release":1784257200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"RyuOnsen":{"id":"RyuOnsen","name":"Ryu — Tears of Spring","release":1784257200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"TomoyaOnsen":{"id":"TomoyaOnsen","name":"Tomoya — While it Lasts","release":1784602800,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"MeisaShip":{"id":"MeisaShip","name":"Meisa — Deadly Invitation","release":1784862000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"NayuSwim":{"id":"NayuSwim","name":"Nayu — No Filter","release":1785466800,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"ShokoBridal":{"id":"ShokoBridal","name":"Shoko — Til Dinner Do Us Part","release":1786071600,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"ReikaShip":{"id":"ReikaShip","name":"Reika — Midnight Cruise","release":1786676400,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"JinJapan":{"id":"JinJapan","name":"Jin — The Silent Blade","release":1787022000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"YuiSwim":{"id":"YuiSwim","name":"Yui — For Your Eyes Only","release":1787886000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"RosaReg":{"id":"RosaReg","name":"Rosa — Returning Tides","release":1788490800,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"DaichiReg":{"id":"DaichiReg","name":"Daichi — Head in the Game","release":1788836400,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"YokoReg":{"id":"YokoReg","name":"Yoko — One-Way Ticket","release":1789095600,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"ZenReg":{"id":"ZenReg","name":"Zen — Growling Tiger","release":1789700400,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"MeisaCasual":{"id":"MeisaCasual","name":"Meisa — Private Lesson","release":1790305200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"MinamiSwim":{"id":"MinamiSwim","name":"Minami — Beach Patrol","release":1790910000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"JiroReg":{"id":"JiroReg","name":"Jiro — Bewitching Trail","release":1791255600,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"RosaSwim":{"id":"RosaSwim","name":"Rosa — Moonlit Philosopher","release":1791514800,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"JackReg":{"id":"JackReg","name":"Jack — One-Man Army","release":1792465200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"ReikaMorning":{"id":"ReikaMorning","name":"Reika — Cozy Dawn","release":1793329200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"YuiCasual":{"id":"YuiCasual","name":"Yui — Suspended in Time","release":1793934000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"YokoSwim":{"id":"YokoSwim","name":"Yoko — Fatal Attraction","release":1794538800,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"CrowReg":{"id":"CrowReg","name":"Crow — Survival of the Fittest","release":1794884400,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"MeisaBridal":{"id":"MeisaBridal","name":"Meisa — A Dream in White","release":1795748400,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"JinShip":{"id":"JinShip","name":"Jin — Worlds Apart","release":1796094000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"AliceReg":{"id":"AliceReg","name":"Alice — Trial by Fire","release":1796353200,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"AzukiReg":{"id":"AzukiReg","name":"Azuki — Glutton for Trouble","release":1796958000,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"ShokoReg":{"id":"ShokoReg","name":"Shoko — The Smiling Predator","release":null,"releaseEvidence":"Debut not established","standard":true},"TomoyaUni":{"id":"TomoyaUni","name":"Tomoya — Captain, Brother, Friend","release":null,"releaseEvidence":"Debut not established","standard":true},"RenjiKendo":{"id":"RenjiKendo","name":"Renji — Kendo's Awakened Blade","release":null,"releaseEvidence":"Debut not established","standard":true},"YuiKendo":{"id":"YuiKendo","name":"Yui — Sunlit Respite","release":null,"releaseEvidence":"Debut not established","standard":true},"RyuKendo":{"id":"RyuKendo","name":"Ryu — Kendo Rebel","release":null,"releaseEvidence":"Debut not established","standard":true},"AnnaReg":{"id":"AnnaReg","name":"Anna — Deadly Elegance","release":null,"releaseEvidence":"Debut not established","standard":true},"ZenOnsen":{"id":"ZenOnsen","name":"Zen — Sobering Thoughts","release":1796698800,"releaseEvidence":"Official announcement; reset time inferred","standard":false},"NayuMorning":{"id":"NayuMorning","name":"Nayu — Off the Record","release":1797562800,"releaseEvidence":"Wiki date; API New flag corroborates debut; time and title mapping inferred","standard":false}},"events":[{"characterId":"TomoyaPara","start":1775185200,"stop":1775789999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-1"},{"characterId":"RyokoReg","start":1775185200,"stop":1775789999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-2"},{"characterId":"MinamiReg","start":1775790000,"stop":1776394799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-3"},{"characterId":"ShokoSwim","start":1776394800,"stop":1776999599,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-4"},{"characterId":"YuiUni","start":1776999600,"stop":1777604399,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-5"},{"characterId":"ReikaReg","start":1777604400,"stop":1778209199,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-6"},{"characterId":"AnnaSwim","start":1778209200,"stop":1778813999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-7"},{"characterId":"JinReg","start":1778554800,"stop":1779159599,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-8"},{"characterId":"NayuReg","start":1778814000,"stop":1779418799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-9"},{"characterId":"MinamiRoom","start":1780023600,"stop":1780628399,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-10"},{"characterId":"MeisaReg","start":1780628400,"stop":1781233199,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-11"},{"characterId":"RyokoSwim","start":1781233200,"stop":1781837999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-12"},{"characterId":"RenjiUni","start":1781838000,"stop":1782442799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-13"},{"characterId":"ErikaReg","start":1782442800,"stop":1783047599,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-14"},{"characterId":"ReikaUni","start":1783047600,"stop":1783652399,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-15"},{"characterId":"MinamiShip","start":1783652400,"stop":1784257199,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-16"},{"characterId":"RenjiOnsen","start":1783998000,"stop":1784602799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-17"},{"characterId":"YuiOnsen","start":1784257200,"stop":1784861999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-18"},{"characterId":"RyuOnsen","start":1784257200,"stop":1784861999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-19"},{"characterId":"TomoyaOnsen","start":1784602800,"stop":1785207599,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-20"},{"characterId":"MeisaShip","start":1784862000,"stop":1785466799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-21"},{"characterId":"NayuSwim","start":1785466800,"stop":1786071599,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-22"},{"characterId":"ShokoBridal","start":1786071600,"stop":1786676399,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-23"},{"characterId":"ReikaShip","start":1786676400,"stop":1787281199,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-24"},{"characterId":"JinJapan","start":1787022000,"stop":1787626799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-25"},{"characterId":"YuiSwim","start":1787886000,"stop":1788490799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-26"},{"characterId":"RosaReg","start":1788490800,"stop":1789095599,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-27"},{"characterId":"DaichiReg","start":1788836400,"stop":1789441199,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Recorded banner schedule","bannerId":"banner-28"},{"characterId":"YokoReg","start":1789095600,"stop":1789700399,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-29"},{"characterId":"ZenReg","start":1789700400,"stop":1790305199,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-30"},{"characterId":"MeisaCasual","start":1790305200,"stop":1790909999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-31"},{"characterId":"MinamiSwim","start":1790910000,"stop":1791514799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-32"},{"characterId":"JiroReg","start":1791255600,"stop":1791860399,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-33"},{"characterId":"RosaSwim","start":1791514800,"stop":1792119599,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-34"},{"characterId":"JackReg","start":1792465200,"stop":1793069999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-35"},{"characterId":"ReikaMorning","start":1793329200,"stop":1793933999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-36"},{"characterId":"YuiCasual","start":1793934000,"stop":1794538799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","source":"Community history","bannerId":"banner-37"},{"characterId":"YokoSwim","start":1794538800,"stop":1795143599,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-11-13","reportedEnd":"2026-11-19","source":"Community history","bannerId":"banner-38"},{"characterId":"CrowReg","start":1794884400,"stop":1795489199,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-11-17","reportedEnd":"2026-11-24","source":"Community history","bannerId":"banner-39"},{"characterId":"MeisaBridal","start":1795748400,"stop":1796353199,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-11-27","reportedEnd":"2026-12-04","source":"Community history","bannerId":"banner-40"},{"characterId":"JinShip","start":1796094000,"stop":1796698799,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-12-02","reportedEnd":"2026-12-09","source":"Community history","bannerId":"banner-41"},{"characterId":"AliceReg","start":1796353200,"stop":1796957999,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-12-05","reportedEnd":"2026-12-11","source":"Community history","bannerId":"banner-42"},{"characterId":"ZenOnsen","start":1796698800,"stop":1797303599,"stopExact":false,"kind":"new","dateEvidence":"Announced release; reset time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-12-09","reportedEnd":"2026-12-16","source":"Community history","bannerId":"banner-43"},{"characterId":"AzukiReg","start":1796958000,"stop":1797562799,"stopExact":true,"kind":"new","dateEvidence":"Announced release; reset time inferred","observed":1797336000,"lastSeen":1797336000,"reportedStart":"2026-12-11","reportedEnd":"2026-12-18","source":"Community history","bannerId":"banner-44","definition":{"New":true}},{"characterId":"ShokoReg","start":null,"stop":null,"kind":"earliest announcement","dateEvidence":"Announcement date only; time is a display anchor","observed":1774699200,"source":"Recorded banner schedule","bannerId":"banner-45"},{"characterId":"TomoyaUni","start":null,"stop":null,"kind":"earliest announcement","dateEvidence":"Announcement date only; time is a display anchor","observed":1774699200,"source":"Recorded banner schedule","bannerId":"banner-46"},{"characterId":"RenjiKendo","start":null,"stop":null,"kind":"earliest announcement","dateEvidence":"Announcement date only; time is a display anchor","observed":1774612800,"source":"Recorded banner schedule","bannerId":"banner-47"},{"characterId":"YuiKendo","start":null,"stop":null,"kind":"earliest announcement","dateEvidence":"Announcement date only; time is a display anchor","observed":1774612800,"source":"Recorded banner schedule","bannerId":"banner-48"},{"characterId":"RyuKendo","start":null,"stop":null,"kind":"earliest announcement","dateEvidence":"Announcement date only; time is a display anchor","observed":1774958400,"source":"Recorded banner schedule","bannerId":"banner-49"},{"characterId":"AnnaReg","start":null,"stop":null,"kind":"earliest announcement","dateEvidence":"Announcement date only; time is a display anchor","observed":1774958400,"source":"Recorded banner schedule","bannerId":"banner-50"},{"characterId":"AnnaReg","start":1794538800,"stop":1795143599,"stopExact":false,"kind":"previous","dateEvidence":"Start inferred from recorded dates and reset schedule","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-11-13","reportedEnd":"2026-11-19","source":"Community history","bannerId":"banner-51"},{"characterId":"ErikaReg","start":1794884400,"stop":1795489199,"stopExact":false,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-11-17","reportedEnd":"2026-11-24","source":"Community history","bannerId":"banner-52"},{"characterId":"ShokoBridal","start":1795143600,"stop":1795748399,"stopExact":false,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-11-20","reportedEnd":"2026-11-27","source":"Community history","bannerId":"banner-53"},{"characterId":"RenjiUni","start":1795143600,"stop":1795748399,"stopExact":false,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-11-20","reportedEnd":"2026-11-27","source":"Community history","bannerId":"banner-54"},{"characterId":"RyokoReg","start":1795489200,"stop":1796093999,"stopExact":false,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-11-24","reportedEnd":"2026-12-01","source":"Community history","bannerId":"banner-55"},{"characterId":"TomoyaPara","start":1795489200,"stop":1796093999,"stopExact":false,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-11-24","reportedEnd":"2026-12-01","source":"Community history","bannerId":"banner-56"},{"characterId":"ReikaShip","start":1796094000,"stop":1796698799,"stopExact":false,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-12-02","reportedEnd":"2026-12-09","source":"Community history","bannerId":"banner-57"},{"characterId":"DaichiReg","start":1796353200,"stop":1796957999,"stopExact":false,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","stopEvidence":"Expected seven-day expiry (schedule inferred)","observed":null,"reportedStart":"2026-12-05","reportedEnd":"2026-12-11","source":"Community history","bannerId":"banner-58"},{"characterId":"MinamiReg","start":1796698800,"stop":1797303599,"stopExact":true,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","observed":1796817600,"reportedStart":"2026-12-09","reportedEnd":"2026-12-16","source":"Community history","bannerId":"banner-59"},{"characterId":"YuiSwim","start":1797303600,"stop":1797908399,"stopExact":true,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","observed":1797336000,"lastSeen":1797336000,"reportedStart":null,"reportedEnd":null,"source":"Community history","bannerId":"banner-60"},{"characterId":"JinReg","start":1797303600,"stop":1797908399,"stopExact":true,"kind":"returning","dateEvidence":"Start inferred from recorded dates and reset schedule","observed":1797336000,"lastSeen":1797336000,"reportedStart":null,"reportedEnd":null,"source":"Community history","bannerId":"banner-61"},{"characterId":"ReikaUni","start":1788231600,"stop":1788836399,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-08-31","source":"Community history","bannerId":"banner-62"},{"characterId":"TomoyaOnsen","start":1788836400,"stop":1789441199,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-09-07","source":"Community history","bannerId":"banner-63"},{"characterId":"RyokoSwim","start":1789441200,"stop":1790045999,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-09-14","source":"Community history","bannerId":"banner-64"},{"characterId":"YuiUni","start":1789700400,"stop":1790305199,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-09-17","source":"Community history","bannerId":"banner-65"},{"characterId":"RyuOnsen","start":1790046000,"stop":1790650799,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-09-21","source":"Community history","bannerId":"banner-66"},{"characterId":"NayuReg","start":1790046000,"stop":1790650799,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-09-21","source":"Community history","bannerId":"banner-67"},{"characterId":"ShokoSwim","start":1790650800,"stop":1791255599,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-09-28","source":"Community history","bannerId":"banner-68"},{"characterId":"RenjiOnsen","start":1790650800,"stop":1791255599,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-09-28","source":"Community history","bannerId":"banner-69"},{"characterId":"ReikaReg","start":1791255600,"stop":1791860399,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-10-05","source":"Community history","bannerId":"banner-70"},{"characterId":"YuiOnsen","start":1791860400,"stop":1792465199,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-10-12","source":"Community history","bannerId":"banner-71"},{"characterId":"NayuSwim","start":1792119600,"stop":1792724399,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-10-15","source":"Community history","bannerId":"banner-72"},{"characterId":"MinamiShip","start":1792465200,"stop":1793069999,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-10-19","source":"Community history","bannerId":"banner-73"},{"characterId":"AnnaSwim","start":1792724400,"stop":1793329199,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-10-22","source":"Community history","bannerId":"banner-74"},{"characterId":"RyuKendo","start":1792724400,"stop":1793329199,"stopExact":false,"kind":"returning / unclassified","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-10-22","source":"Community history","bannerId":"banner-75"},{"characterId":"JinJapan","start":1793070000,"stop":1793674799,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-10-26","source":"Community history","bannerId":"banner-76"},{"characterId":"MeisaReg","start":1793070000,"stop":1793674799,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-10-26","source":"Community history","bannerId":"banner-77"},{"characterId":"RenjiKendo","start":1793674800,"stop":1794279599,"stopExact":false,"kind":"returning / unclassified","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-11-02","source":"Community history","bannerId":"banner-78"},{"characterId":"ShokoReg","start":1793674800,"stop":1794279599,"stopExact":false,"kind":"returning / unclassified","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-11-02","source":"Community history","bannerId":"banner-79"},{"characterId":"MinamiRoom","start":1793674800,"stop":1794279599,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-11-02","source":"Community history","bannerId":"banner-80"},{"characterId":"TomoyaUni","start":1794279600,"stop":1794884399,"stopExact":false,"kind":"returning / unclassified","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-11-09","source":"Community history","bannerId":"banner-81"},{"characterId":"MeisaShip","start":1794279600,"stop":1794884399,"stopExact":false,"kind":"returning","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-11-09","source":"Community history","bannerId":"banner-82"},{"characterId":"YuiKendo","start":1795489200,"stop":1796093999,"stopExact":false,"kind":"returning / unclassified","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-11-23","source":"Community history","bannerId":"banner-83"},{"characterId":"NayuMorning","start":1797562800,"stop":1798167599,"stopExact":false,"kind":"new","dateEvidence":"Community wiki date; rotation time inferred","stopEvidence":"Expected seven-day expiry (schedule inferred)","reportedStart":"2026-12-17","source":"Community history","bannerId":"banner-84","wikiEvidence":{"newEvidence":true}},{"characterId":"YokoReg","start":1798167600,"stop":1798772399,"stopExact":true,"kind":"returning / unclassified","dateEvidence":"Schedule inferred from exact expiry; seven-day rotation","observed":1798200000,"lastSeen":1798200000,"source":"Recorded banner schedule","bannerId":"banner-85"},{"characterId":"MeisaCasual","start":1798167600,"stop":1798772399,"stopExact":true,"kind":"returning / unclassified","dateEvidence":"Schedule inferred from exact expiry; seven-day rotation","observed":1798200000,"lastSeen":1798200000,"source":"Recorded banner schedule","bannerId":"banner-86"},{"characterId":"RyokoSwim","start":1798167600,"stop":1798772399,"stopExact":true,"kind":"returning / unclassified","dateEvidence":"Schedule inferred from exact expiry; seven-day rotation","observed":1798200000,"lastSeen":1798200000,"source":"Recorded banner schedule","bannerId":"banner-87"},{"characterId":"ReikaUni","start":1797908400,"stop":1798513199,"stopExact":true,"kind":"returning / unclassified","dateEvidence":"Schedule inferred from exact expiry; seven-day rotation","observed":1798200000,"lastSeen":1798200000,"source":"Recorded banner schedule","bannerId":"banner-88"},{"characterId":"TomoyaOnsen","start":1797908400,"stop":1798513199,"stopExact":true,"kind":"returning / unclassified","dateEvidence":"Schedule inferred from exact expiry; seven-day rotation","observed":1798200000,"lastSeen":1798200000,"source":"Recorded banner schedule","bannerId":"banner-89"}],"refresh":1798513199,"latestSnapshot":1798200000,"snapshotEvidence":"Published reference","activeBannerIds":["banner-85","banner-86","banner-87","banner-88","banner-89"]}
+{
+  "schemaVersion": 1,
+  "characters": {
+    "TomoyaPara": {
+      "id": "TomoyaPara",
+      "name": "Tomoya — Fading Hope",
+      "release": 1775185200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "RyokoReg": {
+      "id": "RyokoReg",
+      "name": "Ryoko — Wild Reminiscence",
+      "release": 1775185200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "MinamiReg": {
+      "id": "MinamiReg",
+      "name": "Minami — Not on a date, right?",
+      "release": 1775790000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "ShokoSwim": {
+      "id": "ShokoSwim",
+      "name": "Shoko — Beachside Predator",
+      "release": 1776394800,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "YuiUni": {
+      "id": "YuiUni",
+      "name": "Yui — Pure Beginnings",
+      "release": 1776999600,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "ReikaReg": {
+      "id": "ReikaReg",
+      "name": "Reika — Braving the Storm",
+      "release": 1777604400,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "AnnaSwim": {
+      "id": "AnnaSwim",
+      "name": "Anna — Alluring Illusion",
+      "release": 1778209200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "JinReg": {
+      "id": "JinReg",
+      "name": "Jin — Walk in Moonlight",
+      "release": 1778554800,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "NayuReg": {
+      "id": "NayuReg",
+      "name": "Nayu — One Track Mind",
+      "release": 1778814000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "MinamiRoom": {
+      "id": "MinamiRoom",
+      "name": "Minami — Justice Runs Hot",
+      "release": 1780023600,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "MeisaReg": {
+      "id": "MeisaReg",
+      "name": "Meisa — Last Words",
+      "release": 1780628400,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "RyokoSwim": {
+      "id": "RyokoSwim",
+      "name": "Ryoko — Earned Indulgence",
+      "release": 1781233200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "RenjiUni": {
+      "id": "RenjiUni",
+      "name": "Renji — Carrying the Torch",
+      "release": 1781838000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "ErikaReg": {
+      "id": "ErikaReg",
+      "name": "Erika — Fallen Bloodline",
+      "release": 1782442800,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "ReikaUni": {
+      "id": "ReikaUni",
+      "name": "Reika — Glimpse of Mundanity",
+      "release": 1783047600,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "MinamiShip": {
+      "id": "MinamiShip",
+      "name": "Minami — Conflicting Evidence",
+      "release": 1783652400,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "RenjiOnsen": {
+      "id": "RenjiOnsen",
+      "name": "Renji — Familiar Footsteps",
+      "release": 1783998000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "YuiOnsen": {
+      "id": "YuiOnsen",
+      "name": "Yui — Sparkling Hopes",
+      "release": 1784257200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "RyuOnsen": {
+      "id": "RyuOnsen",
+      "name": "Ryu — Tears of Spring",
+      "release": 1784257200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "TomoyaOnsen": {
+      "id": "TomoyaOnsen",
+      "name": "Tomoya — While it Lasts",
+      "release": 1784602800,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "MeisaShip": {
+      "id": "MeisaShip",
+      "name": "Meisa — Deadly Invitation",
+      "release": 1784862000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "NayuSwim": {
+      "id": "NayuSwim",
+      "name": "Nayu — No Filter",
+      "release": 1785466800,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "ShokoBridal": {
+      "id": "ShokoBridal",
+      "name": "Shoko — Til Dinner Do Us Part",
+      "release": 1786071600,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "ReikaShip": {
+      "id": "ReikaShip",
+      "name": "Reika — Midnight Cruise",
+      "release": 1786676400,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "JinJapan": {
+      "id": "JinJapan",
+      "name": "Jin — The Silent Blade",
+      "release": 1787022000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "YuiSwim": {
+      "id": "YuiSwim",
+      "name": "Yui — For Your Eyes Only",
+      "release": 1787886000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "RosaReg": {
+      "id": "RosaReg",
+      "name": "Rosa — Returning Tides",
+      "release": 1788490800,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "DaichiReg": {
+      "id": "DaichiReg",
+      "name": "Daichi — Head in the Game",
+      "release": 1788836400,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "YokoReg": {
+      "id": "YokoReg",
+      "name": "Yoko — One-Way Ticket",
+      "release": 1789095600,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "ZenReg": {
+      "id": "ZenReg",
+      "name": "Zen — Growling Tiger",
+      "release": 1789700400,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "MeisaCasual": {
+      "id": "MeisaCasual",
+      "name": "Meisa — Private Lesson",
+      "release": 1790305200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "MinamiSwim": {
+      "id": "MinamiSwim",
+      "name": "Minami — Beach Patrol",
+      "release": 1790910000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "JiroReg": {
+      "id": "JiroReg",
+      "name": "Jiro — Bewitching Trail",
+      "release": 1791255600,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "RosaSwim": {
+      "id": "RosaSwim",
+      "name": "Rosa — Moonlit Philosopher",
+      "release": 1791514800,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "JackReg": {
+      "id": "JackReg",
+      "name": "Jack — One-Man Army",
+      "release": 1792465200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "ReikaMorning": {
+      "id": "ReikaMorning",
+      "name": "Reika — Cozy Dawn",
+      "release": 1793329200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "YuiCasual": {
+      "id": "YuiCasual",
+      "name": "Yui — Suspended in Time",
+      "release": 1793934000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "YokoSwim": {
+      "id": "YokoSwim",
+      "name": "Yoko — Fatal Attraction",
+      "release": 1794538800,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "CrowReg": {
+      "id": "CrowReg",
+      "name": "Crow — Survival of the Fittest",
+      "release": 1794884400,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "MeisaBridal": {
+      "id": "MeisaBridal",
+      "name": "Meisa — A Dream in White",
+      "release": 1795748400,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "JinShip": {
+      "id": "JinShip",
+      "name": "Jin — Worlds Apart",
+      "release": 1796094000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "AliceReg": {
+      "id": "AliceReg",
+      "name": "Alice — Trial by Fire",
+      "release": 1796353200,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "AzukiReg": {
+      "id": "AzukiReg",
+      "name": "Azuki — Glutton for Trouble",
+      "release": 1796958000,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "ShokoReg": {
+      "id": "ShokoReg",
+      "name": "Shoko — The Smiling Predator",
+      "release": null,
+      "releaseEvidence": "Debut not established",
+      "standard": true
+    },
+    "TomoyaUni": {
+      "id": "TomoyaUni",
+      "name": "Tomoya — Captain, Brother, Friend",
+      "release": null,
+      "releaseEvidence": "Debut not established",
+      "standard": true
+    },
+    "RenjiKendo": {
+      "id": "RenjiKendo",
+      "name": "Renji — Kendo's Awakened Blade",
+      "release": null,
+      "releaseEvidence": "Debut not established",
+      "standard": true
+    },
+    "YuiKendo": {
+      "id": "YuiKendo",
+      "name": "Yui — Sunlit Respite",
+      "release": null,
+      "releaseEvidence": "Debut not established",
+      "standard": true
+    },
+    "RyuKendo": {
+      "id": "RyuKendo",
+      "name": "Ryu — Kendo Rebel",
+      "release": null,
+      "releaseEvidence": "Debut not established",
+      "standard": true
+    },
+    "AnnaReg": {
+      "id": "AnnaReg",
+      "name": "Anna — Deadly Elegance",
+      "release": null,
+      "releaseEvidence": "Debut not established",
+      "standard": true
+    },
+    "ZenOnsen": {
+      "id": "ZenOnsen",
+      "name": "Zen — Sobering Thoughts",
+      "release": 1796698800,
+      "releaseEvidence": "Official announcement; reset time inferred",
+      "standard": false
+    },
+    "NayuMorning": {
+      "id": "NayuMorning",
+      "name": "Nayu — Off the Record",
+      "release": 1797562800,
+      "releaseEvidence": "Wiki date; API New flag corroborates debut; time and title mapping inferred",
+      "standard": false
+    }
+  },
+  "events": [
+    {
+      "characterId": "TomoyaPara",
+      "start": 1775185200,
+      "stop": 1775789999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-1"
+    },
+    {
+      "characterId": "RyokoReg",
+      "start": 1775185200,
+      "stop": 1775789999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-2"
+    },
+    {
+      "characterId": "MinamiReg",
+      "start": 1775790000,
+      "stop": 1776394799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-3"
+    },
+    {
+      "characterId": "ShokoSwim",
+      "start": 1776394800,
+      "stop": 1776999599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-4"
+    },
+    {
+      "characterId": "YuiUni",
+      "start": 1776999600,
+      "stop": 1777604399,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-5"
+    },
+    {
+      "characterId": "ReikaReg",
+      "start": 1777604400,
+      "stop": 1778209199,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-6"
+    },
+    {
+      "characterId": "AnnaSwim",
+      "start": 1778209200,
+      "stop": 1778813999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-7"
+    },
+    {
+      "characterId": "JinReg",
+      "start": 1778554800,
+      "stop": 1779159599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-8"
+    },
+    {
+      "characterId": "NayuReg",
+      "start": 1778814000,
+      "stop": 1779418799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-9"
+    },
+    {
+      "characterId": "MinamiRoom",
+      "start": 1780023600,
+      "stop": 1780628399,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-10"
+    },
+    {
+      "characterId": "MeisaReg",
+      "start": 1780628400,
+      "stop": 1781233199,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-11"
+    },
+    {
+      "characterId": "RyokoSwim",
+      "start": 1781233200,
+      "stop": 1781837999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-12"
+    },
+    {
+      "characterId": "RenjiUni",
+      "start": 1781838000,
+      "stop": 1782442799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-13"
+    },
+    {
+      "characterId": "ErikaReg",
+      "start": 1782442800,
+      "stop": 1783047599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-14"
+    },
+    {
+      "characterId": "ReikaUni",
+      "start": 1783047600,
+      "stop": 1783652399,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-15"
+    },
+    {
+      "characterId": "MinamiShip",
+      "start": 1783652400,
+      "stop": 1784257199,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-16"
+    },
+    {
+      "characterId": "RenjiOnsen",
+      "start": 1783998000,
+      "stop": 1784602799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-17"
+    },
+    {
+      "characterId": "YuiOnsen",
+      "start": 1784257200,
+      "stop": 1784861999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-18"
+    },
+    {
+      "characterId": "RyuOnsen",
+      "start": 1784257200,
+      "stop": 1784861999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-19"
+    },
+    {
+      "characterId": "TomoyaOnsen",
+      "start": 1784602800,
+      "stop": 1785207599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-20"
+    },
+    {
+      "characterId": "MeisaShip",
+      "start": 1784862000,
+      "stop": 1785466799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-21"
+    },
+    {
+      "characterId": "NayuSwim",
+      "start": 1785466800,
+      "stop": 1786071599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-22"
+    },
+    {
+      "characterId": "ShokoBridal",
+      "start": 1786071600,
+      "stop": 1786676399,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-23"
+    },
+    {
+      "characterId": "ReikaShip",
+      "start": 1786676400,
+      "stop": 1787281199,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-24"
+    },
+    {
+      "characterId": "JinJapan",
+      "start": 1787022000,
+      "stop": 1787626799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-25"
+    },
+    {
+      "characterId": "YuiSwim",
+      "start": 1787886000,
+      "stop": 1788490799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-26"
+    },
+    {
+      "characterId": "RosaReg",
+      "start": 1788490800,
+      "stop": 1789095599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-27"
+    },
+    {
+      "characterId": "DaichiReg",
+      "start": 1788836400,
+      "stop": 1789441199,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-28"
+    },
+    {
+      "characterId": "YokoReg",
+      "start": 1789095600,
+      "stop": 1789700399,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-29"
+    },
+    {
+      "characterId": "ZenReg",
+      "start": 1789700400,
+      "stop": 1790305199,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-30"
+    },
+    {
+      "characterId": "MeisaCasual",
+      "start": 1790305200,
+      "stop": 1790909999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-31"
+    },
+    {
+      "characterId": "MinamiSwim",
+      "start": 1790910000,
+      "stop": 1791514799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-32"
+    },
+    {
+      "characterId": "JiroReg",
+      "start": 1791255600,
+      "stop": 1791860399,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-33"
+    },
+    {
+      "characterId": "RosaSwim",
+      "start": 1791514800,
+      "stop": 1792119599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-34"
+    },
+    {
+      "characterId": "JackReg",
+      "start": 1792465200,
+      "stop": 1793069999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-35"
+    },
+    {
+      "characterId": "ReikaMorning",
+      "start": 1793329200,
+      "stop": 1793933999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-36"
+    },
+    {
+      "characterId": "YuiCasual",
+      "start": 1793934000,
+      "stop": 1794538799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "Community history",
+      "bannerId": "banner-37"
+    },
+    {
+      "characterId": "YokoSwim",
+      "start": 1794538800,
+      "stop": 1795143599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-11-13",
+      "reportedEnd": "2026-11-19",
+      "source": "Community history",
+      "bannerId": "banner-38"
+    },
+    {
+      "characterId": "CrowReg",
+      "start": 1794884400,
+      "stop": 1795489199,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-11-17",
+      "reportedEnd": "2026-11-24",
+      "source": "Community history",
+      "bannerId": "banner-39"
+    },
+    {
+      "characterId": "MeisaBridal",
+      "start": 1795748400,
+      "stop": 1796353199,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-11-27",
+      "reportedEnd": "2026-12-04",
+      "source": "Community history",
+      "bannerId": "banner-40"
+    },
+    {
+      "characterId": "JinShip",
+      "start": 1796094000,
+      "stop": 1796698799,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-12-02",
+      "reportedEnd": "2026-12-09",
+      "source": "Community history",
+      "bannerId": "banner-41"
+    },
+    {
+      "characterId": "AliceReg",
+      "start": 1796353200,
+      "stop": 1796957999,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-12-05",
+      "reportedEnd": "2026-12-11",
+      "source": "Community history",
+      "bannerId": "banner-42"
+    },
+    {
+      "characterId": "ZenOnsen",
+      "start": 1796698800,
+      "stop": 1797303599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-12-09",
+      "reportedEnd": "2026-12-16",
+      "source": "Community history",
+      "bannerId": "banner-43"
+    },
+    {
+      "characterId": "AzukiReg",
+      "start": 1796958000,
+      "stop": 1797562799,
+      "stopExact": true,
+      "kind": "new",
+      "dateEvidence": "Announced release; reset time inferred",
+      "observed": 1797336000,
+      "lastSeen": 1797336000,
+      "reportedStart": "2026-12-11",
+      "reportedEnd": "2026-12-18",
+      "source": "Community history",
+      "bannerId": "banner-44",
+      "definition": {
+        "New": true
+      }
+    },
+    {
+      "characterId": "ShokoReg",
+      "start": null,
+      "stop": null,
+      "kind": "earliest announcement",
+      "dateEvidence": "Announcement date only; time is a display anchor",
+      "observed": 1774699200,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-45"
+    },
+    {
+      "characterId": "TomoyaUni",
+      "start": null,
+      "stop": null,
+      "kind": "earliest announcement",
+      "dateEvidence": "Announcement date only; time is a display anchor",
+      "observed": 1774699200,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-46"
+    },
+    {
+      "characterId": "RenjiKendo",
+      "start": null,
+      "stop": null,
+      "kind": "earliest announcement",
+      "dateEvidence": "Announcement date only; time is a display anchor",
+      "observed": 1774612800,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-47"
+    },
+    {
+      "characterId": "YuiKendo",
+      "start": null,
+      "stop": null,
+      "kind": "earliest announcement",
+      "dateEvidence": "Announcement date only; time is a display anchor",
+      "observed": 1774612800,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-48"
+    },
+    {
+      "characterId": "RyuKendo",
+      "start": null,
+      "stop": null,
+      "kind": "earliest announcement",
+      "dateEvidence": "Announcement date only; time is a display anchor",
+      "observed": 1774958400,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-49"
+    },
+    {
+      "characterId": "AnnaReg",
+      "start": null,
+      "stop": null,
+      "kind": "earliest announcement",
+      "dateEvidence": "Announcement date only; time is a display anchor",
+      "observed": 1774958400,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-50"
+    },
+    {
+      "characterId": "AnnaReg",
+      "start": 1794538800,
+      "stop": 1795143599,
+      "stopExact": false,
+      "kind": "previous",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-11-13",
+      "reportedEnd": "2026-11-19",
+      "source": "Community history",
+      "bannerId": "banner-51"
+    },
+    {
+      "characterId": "ErikaReg",
+      "start": 1794884400,
+      "stop": 1795489199,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-11-17",
+      "reportedEnd": "2026-11-24",
+      "source": "Community history",
+      "bannerId": "banner-52"
+    },
+    {
+      "characterId": "ShokoBridal",
+      "start": 1795143600,
+      "stop": 1795748399,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-11-20",
+      "reportedEnd": "2026-11-27",
+      "source": "Community history",
+      "bannerId": "banner-53"
+    },
+    {
+      "characterId": "RenjiUni",
+      "start": 1795143600,
+      "stop": 1795748399,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-11-20",
+      "reportedEnd": "2026-11-27",
+      "source": "Community history",
+      "bannerId": "banner-54"
+    },
+    {
+      "characterId": "RyokoReg",
+      "start": 1795489200,
+      "stop": 1796093999,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-11-24",
+      "reportedEnd": "2026-12-01",
+      "source": "Community history",
+      "bannerId": "banner-55"
+    },
+    {
+      "characterId": "TomoyaPara",
+      "start": 1795489200,
+      "stop": 1796093999,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-11-24",
+      "reportedEnd": "2026-12-01",
+      "source": "Community history",
+      "bannerId": "banner-56"
+    },
+    {
+      "characterId": "ReikaShip",
+      "start": 1796094000,
+      "stop": 1796698799,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-12-02",
+      "reportedEnd": "2026-12-09",
+      "source": "Community history",
+      "bannerId": "banner-57"
+    },
+    {
+      "characterId": "DaichiReg",
+      "start": 1796353200,
+      "stop": 1796957999,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "observed": null,
+      "reportedStart": "2026-12-05",
+      "reportedEnd": "2026-12-11",
+      "source": "Community history",
+      "bannerId": "banner-58"
+    },
+    {
+      "characterId": "MinamiReg",
+      "start": 1796698800,
+      "stop": 1797303599,
+      "stopExact": true,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "observed": 1796817600,
+      "reportedStart": "2026-12-09",
+      "reportedEnd": "2026-12-16",
+      "source": "Community history",
+      "bannerId": "banner-59"
+    },
+    {
+      "characterId": "YuiSwim",
+      "start": 1797303600,
+      "stop": 1797908399,
+      "stopExact": true,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "observed": 1797336000,
+      "lastSeen": 1797336000,
+      "reportedStart": null,
+      "reportedEnd": null,
+      "source": "Community history",
+      "bannerId": "banner-60"
+    },
+    {
+      "characterId": "JinReg",
+      "start": 1797303600,
+      "stop": 1797908399,
+      "stopExact": true,
+      "kind": "returning",
+      "dateEvidence": "Start inferred from recorded dates and reset schedule",
+      "observed": 1797336000,
+      "lastSeen": 1797336000,
+      "reportedStart": null,
+      "reportedEnd": null,
+      "source": "Community history",
+      "bannerId": "banner-61"
+    },
+    {
+      "characterId": "ReikaUni",
+      "start": 1788231600,
+      "stop": 1788836399,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-08-31",
+      "source": "Community history",
+      "bannerId": "banner-62"
+    },
+    {
+      "characterId": "TomoyaOnsen",
+      "start": 1788836400,
+      "stop": 1789441199,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-09-07",
+      "source": "Community history",
+      "bannerId": "banner-63"
+    },
+    {
+      "characterId": "RyokoSwim",
+      "start": 1789441200,
+      "stop": 1790045999,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-09-14",
+      "source": "Community history",
+      "bannerId": "banner-64"
+    },
+    {
+      "characterId": "YuiUni",
+      "start": 1789700400,
+      "stop": 1790305199,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-09-17",
+      "source": "Community history",
+      "bannerId": "banner-65"
+    },
+    {
+      "characterId": "RyuOnsen",
+      "start": 1790046000,
+      "stop": 1790650799,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-09-21",
+      "source": "Community history",
+      "bannerId": "banner-66"
+    },
+    {
+      "characterId": "NayuReg",
+      "start": 1790046000,
+      "stop": 1790650799,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-09-21",
+      "source": "Community history",
+      "bannerId": "banner-67"
+    },
+    {
+      "characterId": "ShokoSwim",
+      "start": 1790650800,
+      "stop": 1791255599,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-09-28",
+      "source": "Community history",
+      "bannerId": "banner-68"
+    },
+    {
+      "characterId": "RenjiOnsen",
+      "start": 1790650800,
+      "stop": 1791255599,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-09-28",
+      "source": "Community history",
+      "bannerId": "banner-69"
+    },
+    {
+      "characterId": "ReikaReg",
+      "start": 1791255600,
+      "stop": 1791860399,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-10-05",
+      "source": "Community history",
+      "bannerId": "banner-70"
+    },
+    {
+      "characterId": "YuiOnsen",
+      "start": 1791860400,
+      "stop": 1792465199,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-10-12",
+      "source": "Community history",
+      "bannerId": "banner-71"
+    },
+    {
+      "characterId": "NayuSwim",
+      "start": 1792119600,
+      "stop": 1792724399,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-10-15",
+      "source": "Community history",
+      "bannerId": "banner-72"
+    },
+    {
+      "characterId": "MinamiShip",
+      "start": 1792465200,
+      "stop": 1793069999,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-10-19",
+      "source": "Community history",
+      "bannerId": "banner-73"
+    },
+    {
+      "characterId": "AnnaSwim",
+      "start": 1792724400,
+      "stop": 1793329199,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-10-22",
+      "source": "Community history",
+      "bannerId": "banner-74"
+    },
+    {
+      "characterId": "RyuKendo",
+      "start": 1792724400,
+      "stop": 1793329199,
+      "stopExact": false,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-10-22",
+      "source": "Community history",
+      "bannerId": "banner-75"
+    },
+    {
+      "characterId": "JinJapan",
+      "start": 1793070000,
+      "stop": 1793674799,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-10-26",
+      "source": "Community history",
+      "bannerId": "banner-76"
+    },
+    {
+      "characterId": "MeisaReg",
+      "start": 1793070000,
+      "stop": 1793674799,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-10-26",
+      "source": "Community history",
+      "bannerId": "banner-77"
+    },
+    {
+      "characterId": "RenjiKendo",
+      "start": 1793674800,
+      "stop": 1794279599,
+      "stopExact": false,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-11-02",
+      "source": "Community history",
+      "bannerId": "banner-78"
+    },
+    {
+      "characterId": "ShokoReg",
+      "start": 1793674800,
+      "stop": 1794279599,
+      "stopExact": false,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-11-02",
+      "source": "Community history",
+      "bannerId": "banner-79"
+    },
+    {
+      "characterId": "MinamiRoom",
+      "start": 1793674800,
+      "stop": 1794279599,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-11-02",
+      "source": "Community history",
+      "bannerId": "banner-80"
+    },
+    {
+      "characterId": "TomoyaUni",
+      "start": 1794279600,
+      "stop": 1794884399,
+      "stopExact": false,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-11-09",
+      "source": "Community history",
+      "bannerId": "banner-81"
+    },
+    {
+      "characterId": "MeisaShip",
+      "start": 1794279600,
+      "stop": 1794884399,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-11-09",
+      "source": "Community history",
+      "bannerId": "banner-82"
+    },
+    {
+      "characterId": "YuiKendo",
+      "start": 1795489200,
+      "stop": 1796093999,
+      "stopExact": false,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-11-23",
+      "source": "Community history",
+      "bannerId": "banner-83"
+    },
+    {
+      "characterId": "NayuMorning",
+      "start": 1797562800,
+      "stop": 1798167599,
+      "stopExact": false,
+      "kind": "new",
+      "dateEvidence": "Community wiki date; rotation time inferred",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "reportedStart": "2026-12-17",
+      "source": "Community history",
+      "bannerId": "banner-84",
+      "wikiEvidence": {
+        "newEvidence": true
+      }
+    },
+    {
+      "characterId": "YokoReg",
+      "start": 1798167600,
+      "stop": 1798772399,
+      "stopExact": true,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Schedule inferred from exact expiry; seven-day rotation",
+      "observed": 1798200000,
+      "lastSeen": 1798200000,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-85"
+    },
+    {
+      "characterId": "MeisaCasual",
+      "start": 1798167600,
+      "stop": 1798772399,
+      "stopExact": true,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Schedule inferred from exact expiry; seven-day rotation",
+      "observed": 1798200000,
+      "lastSeen": 1798200000,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-86"
+    },
+    {
+      "characterId": "RyokoSwim",
+      "start": 1798167600,
+      "stop": 1798772399,
+      "stopExact": true,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Schedule inferred from exact expiry; seven-day rotation",
+      "observed": 1798200000,
+      "lastSeen": 1798200000,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-87"
+    },
+    {
+      "characterId": "ReikaUni",
+      "start": 1797908400,
+      "stop": 1798513199,
+      "stopExact": true,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Schedule inferred from exact expiry; seven-day rotation",
+      "observed": 1798200000,
+      "lastSeen": 1798200000,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-88"
+    },
+    {
+      "characterId": "TomoyaOnsen",
+      "start": 1797908400,
+      "stop": 1798513199,
+      "stopExact": true,
+      "kind": "returning / unclassified",
+      "dateEvidence": "Schedule inferred from exact expiry; seven-day rotation",
+      "observed": 1798200000,
+      "lastSeen": 1798200000,
+      "source": "Recorded banner schedule",
+      "bannerId": "banner-89"
+    },
+    {
+      "characterId": "ZenReg",
+      "bannerId": "reported-zenreg-20261229",
+      "manualReportId": "zenreg-20261229",
+      "start": 1798513200,
+      "stop": 1799117999,
+      "stopExact": false,
+      "kind": "returning",
+      "dateEvidence": "Reported Dec 29, 2026; start inferred from Monday reset",
+      "stopEvidence": "Expected seven-day expiry (schedule inferred)",
+      "source": "User-supplied banner report",
+      "reportedStart": "2026-12-29",
+      "observed": 1798531200,
+      "observationEvidence": "Date only (Pacific); observation time not supplied",
+      "notes": "Only newly added banner reported on Dec 29. Exact server identifier, start and expiration not captured."
+    }
+  ],
+  "refresh": 1798772399,
+  "latestSnapshot": 1798531200,
+  "snapshotEvidence": "User report Dec 29, 2026; previous unexpired banners retained by schedule; no server capture",
+  "activeBannerIds": [
+    "banner-85",
+    "banner-86",
+    "banner-87",
+    "reported-zenreg-20261229"
+  ],
+  "refreshEvidence": "Next scheduled reset (inferred)"
+}

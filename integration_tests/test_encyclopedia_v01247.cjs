@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path');
+const root=path.resolve(process.argv[2]||path.join(__dirname,'..')),ctx={window:{},console};
+for(const f of ['embedded_data','localization','encyclopedia_data','encyclopedia_sections','attack_roles','skill_intelligence','chest_reference'])vm.runInNewContext(fs.readFileSync(path.join(root,'assets',f+'.js'),'utf8'),ctx,{filename:f});
+vm.runInNewContext(fs.readFileSync(path.join(root,'character_reference.js'),'utf8'),ctx);
+const js=fs.readFileSync(path.join(root,'encyclopedia.js'),'utf8'),cut=js.indexOf('setupMechanicFilters();events();installSkillTips();showList();handleHash();');
+assert(cut>=0);
+const p=vm.runInNewContext(js.slice(0,cut)+'window.test={entries,filter,matches,toggleMechanic,mechanicMatch,familiesMatchMechanics,abilityFamilies,monsterDetail,abilityDetail,aiHelp,skillHTML};})();',ctx);
+(async()=>{
+await p;const {entries,filter,matches,toggleMechanic,mechanicMatch,familiesMatchMechanics,abilityFamilies,monsterDetail,abilityDetail}=ctx.window.test;
+const poison={effect:'poison',trigger:''},sleep={effect:'sleep',trigger:''},entry={effect:'poison',trigger:'entry'};
+const a={effects:['poison'],triggers:['attack']},b={effects:['sleep'],triggers:['entry']};
+toggleMechanic(poison);toggleMechanic(sleep);assert.equal(filter.mechanics.length,2);assert(!familiesMatchMechanics([a]));assert(familiesMatchMechanics([a,b]));
+const both=entries.filter(matches);filter.mode='any';const any=entries.filter(matches);assert(any.length>=both.length);assert(any.length>0);
+toggleMechanic(poison);assert.equal(filter.mechanics.length,1);toggleMechanic(sleep);assert.equal(filter.mechanics.length,0);
+toggleMechanic(entry);assert(!familiesMatchMechanics([a,b]));assert(mechanicMatch({effects:['poison'],triggers:['entry']},entry));assert(entries.filter(matches).length>0);
+toggleMechanic(entry);filter.type='Ability';filter.mode='all';toggleMechanic(poison);toggleMechanic(sleep);assert(entries.filter(matches).every(e=>e.data.effects.includes('poison')&&e.data.effects.includes('sleep')));
+const hero=entries.find(e=>e.type==='Monster'&&e.id==='MinamiSwim');assert(hero);const html=monsterDetail(hero);assert(html.includes('data-ai-general'));assert(html.includes('class="encyIntelHelp"'));assert(!html.includes('AI priority: lower numbers are checked earlier'));
+const skill=entries.find(e=>e.type==='Ability'&&e.data.memberIds.length>1);const detail=abilityDetail(skill);assert(detail.includes('data-skill-member'));assert(!detail.includes('How the AI actually selects'));assert(js.includes('dialog.showModal()'));
+const css=fs.readFileSync(path.join(root,'styles.css'),'utf8');assert(css.includes('#encyResultsPage{padding-bottom:calc(75vh + 24px)}'));assert(css.includes('max-height:70vh;overflow:auto'));
+console.log('PASS: additive tag matching (all/any), same-skill compound tags, real character/skill records, compact AI help markup, preview reserve and artwork dialog',root,both.length,any.length);
+})().catch(e=>{console.error(e);process.exitCode=1});

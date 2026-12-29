@@ -1,0 +1,23 @@
+# Public Alpha 10.13 / DevLab v0.12.49 — Role visibility & contextual scoring
+
+## Install
+Merge the included ParaPublic or ParanoizeDevLab folder over Public Alpha 10.12 or DevLab v0.12.48 respectively. Back up/export saved work first, restart the private server if running, and hard-refresh. No game data, artwork, power formulas, save files, or research-rule defaults are replaced.
+
+## UI
+- Primary role badges appear next to character names on candidate cards, swap cards, lineup and inspection cards. The encyclopedia displays intrinsic roles, not a player's current recommendation plan.
+- Skill purpose badges (Main Attack, Basic Attack, Special Ability, Enablement Skill, Triggered Effect) are visible in skill inspection, recommender hover previews, encyclopedia character skills and skill detail/list pages. Classification remains separate from mechanics, status and trigger tags.
+- Lineup cards show estimated effective Low/Mid/High investment, the actual offensive scoring multiplier, and allocated full/base/free awakening. Manual selections are identified. The auto tiers are inferred from the existing scoring factor (Low ≤0.40, Mid ≤0.85, otherwise High); they are not actual equipment presets or game damage multipliers. Polanche's Big Bomb exception is explicitly marked.
+- Character name search is full-width above the other filters. Name search narrows the already-ranked list and preserves rank, score, and relative order for recommendations and swaps. Rarity, tag, element, VIP, investment and slot filters still define the eligible search universe and may change the ranking.
+
+## Scoring
+- Cached active skill AI priority is now a modest, bounded opportunity modifier for certain opening damage, anti-Endure, carry and assassin calculations. Higher-priority plausible competing actions can displace a later action. A limited opener does not reduce the sustained attack for the entire battle. This is not the battle AI or a targeting simulation.
+- Killing Spree readiness accounts for actual known opponent Guard, Endure and ally-healing coverage, and explicit lower investment. Guard mostly affects selective attacks; mass attacks retain access. The result remains an opening damage opportunity proxy, not a probability of acquiring kills.
+- Finite conditional assassin damage now depends on the character's own status supply and available team status support. This does not convert finite burst into sustained carry capacity.
+- Last-slot swaps now require a positive full-squad improvement under the existing frozen role/demand reference **and** a positive difference in the original five-member candidate context. The latter delta is visible on applicable swap cards. Other slots still use the full-squad test. This conservative rule prevents the app from immediately replacing its own best sixth pick under unchanged settings, at the cost of potentially suppressing a genuine full-team improvement that disagrees with the five-member score. It does not guarantee global optimality or resolve every source of recommendation inconsistency after changing settings.
+
+## Validation
+Both public and DevLab: actual cached catalog role labels, skill badges in recommendation hover and Encyclopedia, UI investment/awakening markup, stable numerically ranked character searches and swaps, AI priority and context readiness, finite assassin enablement, last-slot reversal and genuine upgrade tests. Both editions pass the previous 10.12 real-roster regression test (including 840 full-lineup swaps). Public prior encyclopedia and explanation tests pass (480 candidate and 47 measured swap narratives).
+- A real reversal fixture: Beach Patrol Minami / Carrying the Torch Renji / Silent Blade Jin / Last Words Meisa / Head in the Game Daichi. Not on a date Minami is the top sixth pick; one misleading immediate reversal is blocked.
+- Genuine last-slot upgrade fixture: Beach Patrol Minami / Last Words Meisa / No Filter Nayu / Glimpse of Mundanity Reika / Moonlit Philosopher Rosa / Bewitching Trail Jiro. Not on a date Minami remains an eligible positive swap.
+- Returning Tides Rosa remains first on an empty squad; Reika Glimpse of Mundanity remains an assassin and poison support. In the established stun example, both Shoko Til Dinner Do Us Part and Meisa Last Words remain in the top five. In the sleep example, Conflicting Evidence Minami remains the first addition to Kendo Rebel Ryu and For Your Eyes Only Yui.
+- Chromium remains blocked by the host socket restriction. Actual desktop/mobile visual rendering was not verified. No exact turn order, matchup damage simulator or game win rates were inferred. More detailed directional healing/protection and kill timing remain future tuning work.
