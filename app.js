@@ -50,7 +50,7 @@ function normalizeRoster(roster){if(!roster||roster.schemaVersion!==1||!Array.is
  roster.characters=roster.characters.filter(c=>c&&DB.Monster[c.monsterId]&&typeof c.saveId==='string').map(c=>({...newCharacter(c.monsterId),...c,subs:Array.isArray(c.subs)&&c.subs.length===2?c.subs:[blankEquip(),blankEquip()],spirits:Array.isArray(c.spirits)&&c.spirits.length===3?c.spirits:[{id:'',level:1},{id:'',level:1},{id:'',level:1}],nickname:c.nickname==='Verified Minami'?'':c.nickname||'',reference:c.reference||{}}));
  if(!roster.characters.length){const c=newCharacter('MinamiSwim');roster.characters.push(c)}
  if(!roster.characters.some(c=>c.saveId===roster.activeId))roster.activeId=roster.characters[0].saveId;
- return roster;
+ return ParanoizeAccountTools.normalize(roster);
 }
 const char=()=>ROSTER.characters.find(c=>c.saveId===ROSTER.activeId)||ROSTER.characters[0];
 const accountFor=c=>c===char()?ROSTER.account:(c.buildAccount||ROSTER.account);
@@ -67,6 +67,7 @@ function selectBuild(id){rememberAccount();ROSTER.activeId=id;restoreAccount(cha
 function hashContext(x){const s=JSON.stringify(x,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);let hash=2166136261;for(let i=0;i<s.length;i++)hash=Math.imul(hash^s.charCodeAt(i),16777619);return (hash>>>0).toString(36);}
 function fingerprint(c){const v=ParanoizeAccounts.cleanBuild(c);delete v.saveId;delete v.nickname;return hashContext(v);}
 async function refreshSharedBuilds(){
+ ParanoizeAccountTools.normalize(ROSTER);
  const w=await ParanoizeLeaderProfiles.workspace();let added=0;const profileRows=ParanoizeLeaderProfiles.rows(w);for(const c of ROSTER.characters)if(!c.buildLeaderName&&c.buildLeaderProfileId)c.buildLeaderName=profileRows.find(p=>p.id===c.buildLeaderProfileId)?.name||'';
  for(const row of w.characterBuilds||[]){
   if(!DB.Monster[row.character?.monsterId]||!row.account)continue;
@@ -77,15 +78,16 @@ async function refreshSharedBuilds(){
    if(legacy){legacy.sharedBuildId=row.id;legacy.sharedSavedAt=row.savedAt;legacy.sharedFingerprint=fingerprint(legacy);legacy.sharedAccountFingerprint=hashContext(legacy.buildAccount);legacy.buildLeaderProfileId=row.leaderProfileId||legacy.buildLeaderProfileId||null;legacy.buildLeaderName=row.leaderName||legacy.buildLeaderName||'';existing=legacy;}
   }
   if(existing&&existing.sharedSavedAt===row.savedAt)continue;
+  let replaceIndex=-1,originalId=existing?.saveId,originalFolder=originalId?ParanoizeAccountTools.folder(ROSTER,originalId):"";
   if(existing){
    // Preserve local edits when an external update arrives.
    if(fingerprint(existing)!==existing.sharedFingerprint||hashContext(existing.buildAccount)!==existing.sharedAccountFingerprint){
     const wasActive=existing.saveId===ROSTER.activeId;
-    delete existing.sharedBuildId;delete existing.sharedSavedAt;delete existing.sharedFingerprint;delete existing.sharedAccountFingerprint;existing.nickname=(existing.nickname||humanCharacter(existing.monsterId))+' (local draft)';existing.saveId='draft-'+ParanoizeAccounts.id();if(wasActive)ROSTER.activeId=existing.saveId;
-   }else ROSTER.characters=ROSTER.characters.filter(c=>c!==existing);
+    delete existing.sharedBuildId;delete existing.sharedSavedAt;delete existing.sharedFingerprint;delete existing.sharedAccountFingerprint;existing.nickname=(existing.nickname||humanCharacter(existing.monsterId))+' (local draft)';existing.saveId='draft-'+ParanoizeAccounts.id();ParanoizeAccountTools.move(ROSTER,existing.saveId,originalFolder);delete ROSTER.rosterFolderByBuild?.[originalId];originalId=null;if(wasActive)ROSTER.activeId=existing.saveId;
+   }else replaceIndex=ROSTER.characters.indexOf(existing);
   }
-  const c={...newCharacter(row.character.monsterId),...ParanoizeAccounts.cleanBuild(row.character),saveId:'shared-'+row.id,nickname:row.name,buildAccount:ParanoizeLeaderProfiles.normalize(DB,E,row.account,connectionSeeds()),buildLeaderProfileId:row.leaderProfileId||null,buildLeaderName:row.leaderName||profileRows.find(p=>p.id===row.leaderProfileId)?.name||'',sharedBuildId:row.id,sharedSavedAt:row.savedAt};
-  c.sharedFingerprint=fingerprint(c);c.sharedAccountFingerprint=hashContext(c.buildAccount);ROSTER.characters.push(c);added++;
+  const c={...newCharacter(row.character.monsterId),...ParanoizeAccounts.cleanBuild(row.character),saveId:originalId||'shared-'+row.id,nickname:row.name,buildAccount:ParanoizeLeaderProfiles.normalize(DB,E,row.account,connectionSeeds()),buildLeaderProfileId:row.leaderProfileId||null,buildLeaderName:row.leaderName||profileRows.find(p=>p.id===row.leaderProfileId)?.name||'',sharedBuildId:row.id,sharedSavedAt:row.savedAt};
+  c.sharedFingerprint=fingerprint(c);c.sharedAccountFingerprint=hashContext(c.buildAccount);if(replaceIndex>=0)ROSTER.characters[replaceIndex]=c;else ROSTER.characters.push(c);if(originalFolder)ParanoizeAccountTools.move(ROSTER,c.saveId,originalFolder);added++;
  }
  const ids=new Set((w.characterBuilds||[]).map(r=>r.id));
  for(const c of ROSTER.characters)if(c.sharedBuildId&&!ids.has(c.sharedBuildId)){delete c.sharedBuildId;delete c.sharedSavedAt;delete c.sharedFingerprint;delete c.sharedAccountFingerprint;}
@@ -151,12 +153,74 @@ function maxCharacter(c){c.limitBreak=E.maxLimitBreak(DB,c.monsterId);c.level=E.
 function setConnections(all){const c=ROSTER.account.connections;c.selected=all?c.definitions.map(d=>d.id):[];}
 function setResearch(level){delete ROSTER.account.capturedCampus;ROSTER.account.research=Object.fromEntries(RESEARCH.map(r=>[r.id,{level,mode:'auto'}]));}
 function maxAccount(){ROSTER.account.leader=CAPS.leader;setResearch(CAPS.research);setConnections(true);}
-function drawRoster(){const picked=char();
- const q=$('#rosterSearch').value.trim().toLowerCase();
- $('#rosterList').innerHTML=ROSTER.characters.filter(c=>[c.nickname,humanCharacter(c.monsterId),c.monsterId].join(' ').toLowerCase().includes(q)).map(c=>{
+function visibleRoster(){const q=$('#rosterSearch').value.trim().toLowerCase();return ParanoizeAccountTools.visible(ROSTER,c=>[c.nickname,humanCharacter(c.monsterId),c.monsterId].join(' ').toLowerCase().includes(q));}
+function drawRoster(){const picked=char();ParanoizeAccountTools.normalize(ROSTER);drawRosterOrganizer();
+ $('#rosterList').innerHTML=visibleRoster().map(c=>{
+   const folderName=ROSTER.rosterView==='all'?ROSTER.rosterFolders.find(f=>f.id===ParanoizeAccountTools.folder(ROSTER,c.saveId))?.name:null;
    let pow='—';try{validateBuildCaps(c);pow=formatPower(E.core(DB,stateFor(c)).power)}catch(e){pow='Incomplete build'}
-   return `<div class="rosterTile"><button class="rosterEntry ${c.saveId===picked.saveId?'active':''}" data-pick="${esc(c.saveId)}">${iconHTML('Monster',c.monsterId,'rosterPortrait')}<span class="rosterCopy"><strong>${colorDot(DB.Monster[c.monsterId].Element)} ${esc(c.nickname||humanCharacter(c.monsterId))}</strong><small>${c.nickname?esc(humanCharacter(c.monsterId))+' · ':''}Lv.${esc(c.level)} · Leader ${esc(accountFor(c).leader)}</small><small>${esc((c===char()?ROSTER.leaderName:c.buildLeaderName)||"Manual profile")}${c.sharedBuildId?" · Shared build":""}</small><em>${esc(pow)} Power</em></span></button><button type="button" class="quickBtn rosterMax" data-roster-max="${esc(c.saveId)}" title="Maximize this build">MAX</button></div>`;
- }).join('')||'<p class="hint">No saved builds match your filter.</p>';
+   return `<div class="rosterTile" data-roster-id="${esc(c.saveId)}" draggable="true"><button class="rosterEntry ${c.saveId===picked.saveId?'active':''}" data-pick="${esc(c.saveId)}">${iconHTML('Monster',c.monsterId,'rosterPortrait')}<span class="rosterCopy"><strong>${colorDot(DB.Monster[c.monsterId].Element)} ${esc(c.nickname||humanCharacter(c.monsterId))}</strong><small>${c.nickname?esc(humanCharacter(c.monsterId))+' · ':''}Lv.${esc(c.level)} · Leader ${esc(accountFor(c).leader)}</small><small>${esc((c===char()?ROSTER.leaderName:c.buildLeaderName)||"Manual profile")}${c.sharedBuildId?" · Shared build":""}</small><em>${esc(pow)} Power</em>${folderName?`<small class="rosterCardFolder">Folder: ${esc(folderName)}</small>`: ''}</span></button><button type="button" class="quickBtn rosterMax" data-roster-max="${esc(c.saveId)}" title="Maximize this build">MAX</button><span class="rosterDragGrip" title="Drag to a folder or swap with another card" aria-hidden="true">⠿</span></div>`;
+ }).join('')||'<p class="hint">'+($('#rosterSearch').value.trim()?'No saved builds match your filter.':ROSTER.rosterView==='all'?'No saved builds.':'This folder is empty. Drag a build onto this folder from All builds, or use Move selected.')+'</p>';
+}
+// The folder strip is both a navigation control and a drop surface.
+let rosterMoveId='',rosterNotice='';
+function drawRosterOrganizer(){
+ const A=ParanoizeAccountTools,r=ROSTER,active=char(),view=r.rosterView,folder=A.folder(r,active.saveId),rows=visibleRoster(),i=rows.indexOf(active);
+ if(rosterMoveId!==active.saveId)rosterMoveId='';
+ const counts=new Map();
+ for(const c of r.characters){const key=A.folder(r,c.saveId)||'unfiled';counts.set(key,(counts.get(key)||0)+1);}
+ const folders=[{id:'all',name:'All builds'},{id:'unfiled',name:'Unfiled'},...r.rosterFolders],isFolder=r.rosterFolders.some(f=>f.id===view);
+ const activeName=active.nickname||humanCharacter(active.monsterId),folderName=folders.find(f=>f.id===(folder||'unfiled'))?.name||'Unfiled';
+ $('#rosterOrganizer').innerHTML=`<div class="rosterFolderStrip${rosterMoveId?' rosterMoveMode':''}" role="group" aria-label="Roster folders">${folders.map(f=>{const all=f.id==='all',selected=f.id===view,count=all?r.characters.length:counts.get(f.id)||0;return `<button type="button" class="rosterFolder${selected?' active':''}${!all&&rosterMoveId?' moveTarget':''}" data-roster-folder="${esc(f.id)}" ${all?'':'data-roster-drop-folder'} aria-pressed="${selected}" aria-label="${esc(f.name)} (${count} builds)${rosterMoveId&&!all?', move selected build here':''}" title="${esc(all?'Show every saved build':f.name+' · Drop a character here')}"><span class="rosterFolderIcon${all?' rosterAllIcon':''}" aria-hidden="true"></span><span class="rosterFolderName">${esc(f.name)}</span><small>${count} ${count===1?'build':'builds'}</small></button>`;}).join('')}<button type="button" class="rosterFolder rosterNewFolder" data-roster-action="new" title="Create a folder"><span class="rosterFolderIcon" aria-hidden="true"><b>+</b></span><span class="rosterFolderName">New folder</span></button></div>
+ <div class="rosterOrganizeRow rosterFolderActions"><button type="button" class="ghost" data-roster-action="rename" ${isFolder?'':'disabled'}>Rename folder</button><button type="button" class="ghost" data-roster-action="remove" ${isFolder?'':'disabled'}>Delete folder</button><button type="button" class="ghost" data-roster-action="move" aria-pressed="${!!rosterMoveId}">${rosterMoveId?'Cancel move':'Move selected'}</button><button type="button" class="ghost" data-roster-action="previous" ${i>0?'':'disabled'}>← Earlier</button><button type="button" class="ghost" data-roster-action="next" ${i>=0&&i<rows.length-1?'':'disabled'}>Later →</button><span class="fine rosterFolderHelp">${rosterMoveId?'Choose a destination folder for '+esc(activeName)+'.':'Drag a build onto a folder to move it, onto Unfiled to take it out, or onto another card to swap.'}</span></div>
+ <div class="fine rosterOrganizerStatus" aria-live="polite">${rosterNotice?esc(rosterNotice)+' · ':''}Selected: ${esc(activeName)} · ${esc(folderName)}</div>`;
+}
+function placeNewRosterBuild(c){const view=ROSTER.rosterView;if(view&&view.startsWith('folder-'))ParanoizeAccountTools.move(ROSTER,c.saveId,view);}
+function setupRosterOrganizer(){
+ const el=$('#rosterOrganizer'),list=$('#rosterList'),A=ParanoizeAccountTools;let dragging='';
+ const changed=()=>{drawRoster();queueSave();};
+ const focusFolder=id=>Array.from(el.querySelectorAll('[data-roster-folder]')).find(b=>b.dataset.rosterFolder===id)?.focus({preventScroll:true});
+ const focusAction=action=>el.querySelector('[data-roster-action="'+action+'"]')?.focus({preventScroll:true});
+ function moveToFolder(id,destination){
+  if(destination==='all')return false;
+  const c=ROSTER.characters.find(x=>x.saveId===id),f=ROSTER.rosterFolders.find(x=>x.id===destination);
+  if(!c||destination!=='unfiled'&&!f)return false;
+  if(!A.move(ROSTER,id,f?.id||''))return false;
+  rosterNotice='Moved '+(c.nickname||humanCharacter(c.monsterId))+' to '+(f?.name||'Unfiled');
+  rosterMoveId='';changed();return true;
+ }
+ el.addEventListener('click',e=>{
+  const folderButton=e.target.closest('[data-roster-folder]');
+  if(folderButton){
+   const id=folderButton.dataset.rosterFolder;
+   if(rosterMoveId&&id!=='all'){moveToFolder(rosterMoveId,id);focusFolder(id);return;}
+   rosterMoveId='';rosterNotice='';ROSTER.rosterView=id;changed();focusFolder(id);return;
+  }
+  const action=e.target.closest('[data-roster-action]')?.dataset.rosterAction;if(!action)return;
+  const r=ROSTER,f=r.rosterFolders.find(x=>x.id===r.rosterView);
+  if(action==='move'){rosterMoveId=rosterMoveId?'':char().saveId;rosterNotice='';drawRosterOrganizer();focusAction('move');return;}
+  if(action==='new'||action==='rename'){
+   const name=prompt(action==='new'?'New folder name':'Rename folder',action==='rename'?f?.name||'':'')?.trim();if(!name)return;
+   if(action==='new'){const id='folder-'+Date.now()+'-'+seq++;r.rosterFolders.push({id,name});rosterNotice='Created '+name;rosterMoveId='';changed();focusFolder(id);return;}
+   if(!f)return;f.name=name;rosterNotice='Renamed folder to '+name;
+  }else if(action==='remove'){
+   if(!f||!confirm('Delete folder "'+f.name+'"? Its builds will be moved to Unfiled.'))return;
+   r.rosterFolders=r.rosterFolders.filter(x=>x!==f);r.rosterView='all';A.normalize(r);rosterNotice='Folder removed; its builds are now Unfiled';
+  }else if(action==='previous'||action==='next'){
+   const rows=visibleRoster(),i=rows.indexOf(char()),other=rows[i+(action==='previous'?-1:1)];if(i<0||!other||!A.swap(r,char().saveId,other.saveId))return;rosterNotice='';
+  }else return;
+  rosterMoveId='';changed();if(action==='remove')focusFolder('all');else focusAction(action);
+ });
+ el.addEventListener('keydown',e=>{if(e.key==='Escape'&&rosterMoveId){rosterMoveId='';drawRosterOrganizer();focusAction('move');}});
+ const clearHighlights=()=>{list.querySelectorAll('.rosterDragOver').forEach(x=>x.classList.remove('rosterDragOver'));el.querySelectorAll('.rosterFolderDragOver').forEach(x=>x.classList.remove('rosterFolderDragOver'));};
+ const clear=()=>{dragging='';clearHighlights();list.querySelectorAll('.rosterDragging').forEach(x=>x.classList.remove('rosterDragging'));el.classList.remove('rosterDraggingBuild');};
+ list.addEventListener('dragstart',e=>{const tile=e.target.closest('[data-roster-id]');if(!tile)return;dragging=tile.dataset.rosterId;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragging);tile.classList.add('rosterDragging');el.classList.add('rosterDraggingBuild');});
+ list.addEventListener('dragover',e=>{const tile=e.target.closest('[data-roster-id]');if(!dragging)return;clearHighlights();if(!tile||tile.dataset.rosterId===dragging)return;e.preventDefault();e.dataTransfer.dropEffect='move';tile.classList.add('rosterDragOver');});
+ list.addEventListener('dragleave',e=>{const tile=e.target.closest('[data-roster-id]');if(tile&&!tile.contains(e.relatedTarget))tile.classList.remove('rosterDragOver');});
+ list.addEventListener('drop',e=>{const tile=e.target.closest('[data-roster-id]');if(!dragging||!tile)return;e.preventDefault();const swapped=A.swap(ROSTER,dragging,tile.dataset.rosterId);clear();if(swapped){rosterMoveId='';rosterNotice='';changed();}});
+ el.addEventListener('dragover',e=>{if(!dragging)return;const target=e.target.closest('[data-roster-drop-folder]');clearHighlights();if(!target)return;e.preventDefault();e.dataTransfer.dropEffect='move';target.classList.add('rosterFolderDragOver');});
+ el.addEventListener('dragleave',e=>{const target=e.target.closest('[data-roster-drop-folder]');if(target&&!target.contains(e.relatedTarget))target.classList.remove('rosterFolderDragOver');});
+ el.addEventListener('drop',e=>{const target=e.target.closest('[data-roster-drop-folder]');if(!dragging||!target)return;e.preventDefault();const id=dragging,destination=target.dataset.rosterFolder;clear();moveToFolder(id,destination);});
+ list.addEventListener('dragend',clear);
 }
 // Native sticky positioning; image participates in grid sizing. No scroll listener.
 function setupConfigArt(){
@@ -197,7 +261,7 @@ function visibleProgression(r){return r.progression.filter(x=>x.key!=='warWins'|
 function progressionNextText(x,signed){if(x.next===null)return '';const offset=x.key==='awakening'?1:0;return `${formatPower(x.current+offset)} → ${formatPower(x.next+offset)}: ${signed(x.delta)} Power${x.key==='leader'&&x.potentialCapDelta?'; Potential cap change: '+signed(x.potentialCapDelta):''}`;}
 function drawConnections(){const c=ROSTER.account.connections,query=$('#connectionSearch').value.trim().toLowerCase();
  $('#connectionSummary').textContent=`${c.selected.length} / ${c.definitions.length} active`;
- $('#connectionCards').innerHTML=ParanoizeLeaderProfiles.connectionCards(DB,c,{attribute:'data-connection-select',query});
+ $('#connectionCards').innerHTML=ParanoizeAccountTools.groups(DB,c,{attribute:'data-connection-select',query});
 }
 const sharedControls=()=>window.ParanoizePlannerControls.create({db:DB,engine:E,character:char(),account:ROSTER.account,localization:L,art:ART});
 function itemCard(slot,title,kind,item){return sharedControls().itemCard(slot,title,kind,item);}
@@ -372,6 +436,7 @@ function setupEvents(){
  });
 $('#leaderSlider').addEventListener('input',e=>{$('[data-account="leader"]').value=e.target.value;});$('#leaderSlider').addEventListener('change',()=>changeControl($('[data-account="leader"]')));setupConfigArt();$("#saveReusableBuild").addEventListener("click",saveReusableBuild);$('#optimizeBtn').addEventListener('click',()=>commitBuildTool('optimize'));$('#bulkRuneApply').addEventListener('click',()=>commitBuildTool('runes'));document.addEventListener('change',e=>{if(e.target.matches('input[data-account],input[data-character],input[data-equip],select[data-equip],input[data-spirit],select[data-spirit],input[data-research],select[data-research]'))changeControl(e.target)});
  $('#rosterList').addEventListener('click',e=>{const max=e.target.closest('[data-roster-max]');if(max){const c=ROSTER.characters.find(x=>x.saveId===max.dataset.rosterMax);if(c){selectBuild(c.saveId);maxCharacter(c);renderAll();queueSave();record('Maximized '+humanCharacter(c.monsterId));}return;}const btn=e.target.closest('[data-pick]');if(!btn)return;selectBuild(btn.dataset.pick);queueSave();record('Selected '+humanCharacter(char().monsterId))});
+ setupRosterOrganizer();
  $('#rosterSearch').addEventListener('input',drawRoster);
  $('#newMonster').addEventListener('change',drawNewMonsterPreview);
  $('#browseCharactersBtn').addEventListener('click',()=>openPicker({kind:'Monster',selected:$('#newMonster').value}));
@@ -385,12 +450,14 @@ $('#leaderSlider').addEventListener('input',e=>{$('[data-account="leader"]').val
  $('#assetPicker').addEventListener('click',e=>{if(e.target.id==='assetPicker')closePicker();const btn=e.target.closest('[data-iconpick]');if(btn)selectFromPicker(btn.dataset.iconpick)});
  $('#assetSearch').addEventListener('input',drawPicker);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#assetPicker').hidden)closePicker()});
- $('#addCharacterBtn').addEventListener('click',()=>{const id=$('#newMonster').value;if(!DB.Monster[id])return;const c=newCharacter(id);rememberAccount();c.buildAccount=clone(ROSTER.account);c.buildLeaderProfileId=ROSTER.leaderProfileId||null;c.buildLeaderName=ROSTER.leaderName||'';ROSTER.characters.push(c);selectBuild(c.saveId);queueSave();record('Added '+humanCharacter(id))});
- $('#duplicateBtn').addEventListener('click',()=>{rememberAccount();const c=clone(char());for(const k of ['sharedBuildId','sharedSavedAt','sharedFingerprint','sharedAccountFingerprint'])delete c[k];c.saveId=`copy-${Date.now()}-${seq++}`;c.nickname=(c.nickname||humanCharacter(c.monsterId))+' (copy)';ROSTER.characters.push(c);selectBuild(c.saveId);queueSave();record('Duplicated build')});
+ $('#addCharacterBtn').addEventListener('click',()=>{const id=$('#newMonster').value;if(!DB.Monster[id])return;const c=newCharacter(id);rememberAccount();c.buildAccount=clone(ROSTER.account);c.buildLeaderProfileId=ROSTER.leaderProfileId||null;c.buildLeaderName=ROSTER.leaderName||'';ROSTER.characters.push(c);placeNewRosterBuild(c);selectBuild(c.saveId);queueSave();record('Added '+humanCharacter(id))});
+ $('#duplicateBtn').addEventListener('click',()=>{rememberAccount();const c=clone(char());for(const k of ['sharedBuildId','sharedSavedAt','sharedFingerprint','sharedAccountFingerprint'])delete c[k];c.saveId=`copy-${Date.now()}-${seq++}`;c.nickname=(c.nickname||humanCharacter(c.monsterId))+' (copy)';ROSTER.characters.push(c);placeNewRosterBuild(c);selectBuild(c.saveId);queueSave();record('Duplicated build')});
  $('#deleteBtn').addEventListener('click',async()=>{if(ROSTER.characters.length===1)return alert('Keep at least one saved character. Add another before deleting this one.');const c=char();if(!confirm('Delete saved build '+(c.nickname||humanCharacter(c.monsterId))+'?'))return;if(c.sharedBuildId){if(!confirm('Also delete this reusable build from the shared Squad Builder roster? Saved squads are not changed.'))return;try{const w=await ParanoizeLeaderProfiles.workspace();const row=(w.characterBuilds||[]).find(r=>r.id===c.sharedBuildId);if(row&&row.savedAt!==c.sharedSavedAt)throw Error('Shared build changed. Refresh before deleting.');const r=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...w,characterBuilds:(w.characterBuilds||[]).filter(r=>r.id!==c.sharedBuildId)})});if(!r.ok)throw Error((await r.json()).error||'Shared deletion failed');}catch(e){showError(e);return;}}ROSTER.characters=ROSTER.characters.filter(x=>x.saveId!==c.saveId);ROSTER.activeId=ROSTER.characters[0].saveId;restoreAccount(char());renderAll();mountBuildAccount();queueSave();record('Deleted build')});
  $('#saveNickname').addEventListener('input',e=>{char().nickname=e.target.value;drawRoster();queueSave()});
  $('#saveNowBtn').addEventListener('click',async()=>{await writeSave();record('Saved to this browser')});
- $('#connectionSearch').addEventListener('input',drawConnections);
+ $('#connectionSearch').addEventListener('input',e=>ParanoizeLeaderProfiles.filterConnections($('#connectionCards'),e.target.value));
+ $('#connectionCards').addEventListener('click',e=>{const b=e.target.closest('[data-connection-group]');if(!b)return;ParanoizeAccountTools.bulk(DB,ROSTER.account.connections,b.dataset.connectionGroup,b.dataset.groupOn==='1');drawAccount();paint();queueSave();});
+ $('#researchSetAll').addEventListener('click',()=>{try{ParanoizeAccountTools.research(ROSTER.account,$('#researchBulkLevel').value);renderAll();queueSave();}catch(e){alert(e.message);}});
  $('#connectionCards').addEventListener('change',e=>{const id=e.target.dataset.connectionSelect;if(!id)return;const c=ROSTER.account.connections;c.selected=e.target.checked?[...new Set([...c.selected,id])]:c.selected.filter(x=>x!==id);drawAccount();paint();queueSave();});
  for(const [id,all] of [['connectionNone',false],['connectionAll',true]])$('#'+id).addEventListener('click',()=>{setConnections(all);drawAccount();paint();queueSave();});
  for(const [id,level] of [['researchZeroBtn',0],['researchHalfBtn',420],['researchMaxBtn',840]])$('#'+id).addEventListener('click',()=>{setResearch(level);renderAll();queueSave();});
