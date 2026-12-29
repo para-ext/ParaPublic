@@ -152,31 +152,34 @@ function runes(db,E,c,account,mode,level,roles){
 }
 function accessoryPreset(db,E,c,tier,mode,roles=root.ParanoizeAttackRoles||{}){
  const empty=()=>({id:'',level:1});c.spirits=Array.from({length:3},empty);
- if(tier==='utility'||mode==='none')return;
- const target={low:[5,1],mid:[10,5],high:[11,10]}[tier];
+ if(tier==='empty'||mode==='none')return;
+ const target={minimal:[5,1],low:[5,1],medium:[10,5],high:[11,10],max:[12,E.NATIVE_CAPS.spirit]}[tier];
  const attack=roles[c.monsterId]==='Special attacker'?'MAtk':roles[c.monsterId]==='Physical attacker'?'PAtk':null;
  const stats=mode==='tank'||mode==='tankMixed'?['HP','PDef','MDef']:mode==='hybrid'?['Atk',attack||'PAtk','HP']:attack?['Atk',attack,'HP']:['Atk','PAtk','MAtk'];
  for(const [slot,stat] of stats.entries()){
-  const ids=Object.keys(db.Spirit).filter(id=>db.Spirit[id].Visible!==false&&db.Spirit[id].Stat===stat&&E.equipmentAllowed(db,c,'Spirit',id,slot)).sort((a,b)=>Math.abs(Number(db.Spirit[a].Rarity.slice(1))-target[0])-Math.abs(Number(db.Spirit[b].Rarity.slice(1))-target[0])||a.localeCompare(b));
+  const ids=Object.keys(db.Spirit).filter(id=>(db.Spirit[id].Visible!==false||tier==='max'&&db.Spirit[id].Rarity==='R12')&&db.Spirit[id].Stat===stat&&E.equipmentAllowed(db,c,'Spirit',id,slot)).sort((a,b)=>Math.abs(Number(db.Spirit[a].Rarity.slice(1))-target[0])-Math.abs(Number(db.Spirit[b].Rarity.slice(1))-target[0])||a.localeCompare(b));
   const id=ids[0];if(!id)continue;
   const preset=db.BattleStatPresets.SpiritItemPresets[db.Spirit[id].Rarity],scalars=db.BattleStatPresets.SpiritItemScalars[String(preset.LevelTrack)]||{};
   const levels=Object.keys(scalars).map(Number).filter(l=>l<=target[1]&&l<=E.NATIVE_CAPS.spirit);if(levels.length)c.spirits[slot]={id,level:Math.max(...levels),category:stat};
  }
 }
 function apply(db,E,character,account,tier,mode='damage',stars=null,roles,accessoryMode='auto'){
- if(!['utility','low','mid','high'].includes(tier))throw Error('Unknown investment tier');
+ // Old utility/mid calls remain supported; low now means the new intermediate preset.
+ tier=({utility:'empty',mid:'medium'})[tier]||tier;
+ if(!['empty','minimal','low','medium','high','max'].includes(tier))throw Error('Unknown investment tier');
  const c=clone(character),leader=clamp(account.leader,1,E.NATIVE_CAPS.leader),notes=[];
- const maxLB=E.maxLimitBreak(db,c.monsterId),target=tier==='utility'?1:tier==='low'?101:200;
+ const maxLB=E.maxLimitBreak(db,c.monsterId),target=tier==='empty'?1:['minimal','low'].includes(tier)?101:200;
  c.level=Math.min(target,E.maxCharacterLevel(db,c.monsterId,maxLB));c.limitBreak=0;while(c.level>E.maxCharacterLevel(db,c.monsterId,c.limitBreak)&&c.limitBreak<maxLB)c.limitBreak++;
  if(c.level<target)notes.push('Character rarity caps level at '+c.level);
- c.awakening=tier==='high'?4:tier==='utility'?0:stars==null?(tier==='mid'?4:0):clamp(stars,0,4);
- c.potential=Math.round(E.maxPotential(db,leader,c.monsterId)*({utility:0,low:0,mid:.5,high:.9}[tier]));
- if(tier==='utility'){
+ c.awakening=['low','high','max'].includes(tier)?4:tier==='empty'?0:stars==null?(tier==='medium'?4:0):clamp(stars,0,4);
+ c.potential=Math.round(E.maxPotential(db,leader,c.monsterId)*({empty:0,minimal:0,low:.2,medium:.5,high:.9,max:1}[tier]));
+ if(tier==='empty'){
   const eligible=id=>db.PostCard[id]?.LinkTarget===c.monsterId&&E.maxEquipTrack(db,'PostCard',id,leader)>=0;
   const id=eligible(c.memory?.id)?c.memory.id:Object.keys(db.PostCard).filter(eligible).sort((a,b)=>rarityRank(db.PostCard[b])-rarityRank(db.PostCard[a])||a.localeCompare(b))[0];
   c.memory={...blank(),id:id||''};c.main=blank();c.subs=[blank(),blank()];c.spirits=Array.from({length:3},()=>({id:'',level:1}));return {character:c,notes};
  }
- const rank=Math.min(leader,db.Peculiarity.length,tier==='low'?11:tier==='mid'?Math.floor(leader/2):leader);
+ const rank=Math.min(leader,db.Peculiarity.length,({minimal:11,low:40,medium:Math.floor(leader/2),high:leader,max:leader}[tier]));
+ if(tier==='low'&&rank<40)notes.push('Upgrade Rank capped at '+rank+' by Leader Level or available data');
  const pick=(kind,existing,slot,filter,desired)=>{
   const eligible=id=>db[kind][id]&&filter(db[kind][id],id)&&E.maxEquipTrack(db,kind,id,leader)>=0;
   if(eligible(existing?.id)&& (kind==='PostCard'||rarityRank(db[kind][existing.id])===desired&&rows(db,kind,existing.id)[0]?.Level>=100))return existing.id;
@@ -186,33 +189,35 @@ function apply(db,E,character,account,tier,mode='damage',stars=null,roles,access
   })[0]||'';
  };
  const memoryId=pick('PostCard',c.memory,'memory',(d)=>d.LinkTarget===c.monsterId,11);
- const desired=tier==='low'?9:11;
+ const desired={minimal:9,low:10,medium:11,high:11,max:11}[tier];
  const mainId=pick('Accessory',c.main,'main',d=>d.Visible!==false&&E.WEAPON_ELEMENT[d.Type]===db.Monster[c.monsterId].Element,desired);
  const subIds=['Armr','Shld'].map(type=>pick('SubAccessory',c.subs.find(x=>db.SubAccessory[x.id]?.Type===type),'sub',d=>d.Visible!==false&&d.Type===type,desired));
  function build(kind,id,old){
   if(!id){notes.push('No compatible '+kind+' available at this leader level');return blank();}
   const track=rows(db,kind,id),cap=E.maxEquipTrack(db,kind,id,leader);
-  const want=kind==='PostCard'?({low:40,mid:100,high:150}[tier]):tier==='high'?150:100;
+  const want=kind==='PostCard'?({minimal:40,low:100,medium:100,high:150,max:E.NATIVE_CAPS.level}[tier]):({minimal:100,low:100,medium:100,high:150,max:E.NATIVE_CAPS.level}[tier]);
   // Pick the last legal row up to the target, including the evolution row at the same level.
   let ix=0;for(let i=0;i<=cap;i++)if(track[i].Level<=want)ix=i;
-  const actual=track[ix];if(actual.Level!==want)notes.push(kind+' level '+actual.Level+' (target '+want+'; leader or item cap)');if(tier!=='low'&&actual.Level===want&&actual.Set!==(tier==='mid'?'Dragon':'Divine'))notes.push(kind+' evolution limited by item rarity or track');
-  const item={...blank(),id,trackIndex:ix,awakening:kind==='PostCard'?(tier!=='low'?4:old?.id===id?clamp(old.awakening,0,4):0):0};
+  const actual=track[ix];if(actual.Level!==want)notes.push(kind+' level '+actual.Level+' (target '+want+'; leader or item cap)');const targetSet=kind==='PostCard'&&tier==='low'||tier==='medium'?'Dragon':['high','max'].includes(tier)?'Divine':null;
+  if(targetSet&&actual.Level===want&&actual.Set!==targetSet)notes.push(kind+' evolution limited by item rarity or track');
+  if(kind!=='PostCard'&&rarityRank(db[kind][id])!==desired)notes.push(kind+' rarity limited by availability or Leader Level');
+  const item={...blank(),id,trackIndex:ix,awakening:kind==='PostCard'?(tier!=='minimal'?4:old?.id===id?clamp(old.awakening,0,4):0):0};
   if(E.equipmentProgressionEligible(db,item,kind)){
    item.peculiarity=rank;const stats=E.equipmentProgressionStats(db,kind,item);
    const atkRole=(roles||root.ParanoizeAttackRoles||{})[c.monsterId],mainDamage=atkRole==='Special attacker'?'MAtk':atkRole==='Physical attacker'?'PAtk':null;
    // mid: damage and/or defensive relevant Resolve; high: max all Resolve, Aura based on actual stat.
-   item.history=tier==='high'?E.NATIVE_CAPS.history:tier==='mid'&&(stats?.history==='Atk'||stats?.history==='HP'||stats?.history===mainDamage)?20:0;
-   item.arcane=tier==='high'?(['PDef','MDef'].includes(stats?.arcane)?10:20):0;
+   item.history=['high','max'].includes(tier)?E.NATIVE_CAPS.history:tier==='medium'&&(stats?.history==='Atk'||stats?.history==='HP'||stats?.history===mainDamage)?20:0;
+   item.arcane=tier==='max'?E.NATIVE_CAPS.arcane:tier==='high'?(['PDef','MDef'].includes(stats?.arcane)?10:20):0;
   }else notes.push(kind+' has no eligible progression at this level');
   return item;
  }
  c.memory=build('PostCard',memoryId,c.memory);c.main=build('Accessory',mainId,c.main);c.subs=subIds.map((id,i)=>build('SubAccessory',id,c.subs.find(x=>x.id===id)));
  accessoryPreset(db,E,c,tier,accessoryMode==='auto'?(mode==='none'?'hybrid':mode):accessoryMode,roles);
- if(tier!=='low')runes(db,E,c,account,mode,tier==='high'?10:9,roles);
+ if(['medium','high','max'].includes(tier))runes(db,E,c,account,mode,tier==='max'?E.NATIVE_CAPS.rune:tier==='high'?10:9,roles);
  return {character:c,notes:[...new Set(notes)]};
 }
 function markup(c){
- return '<section class="investmentPanel"><div class="investmentHeading"><strong>Investment presets</strong><span class="fine">Apply to this character only</span></div><div class="investmentOptions"><label>Rune strategy<select data-preset-runes><option value="damage">Maximum damage</option><option value="hybrid">Hybrid (damage + HP)</option><option value="tank">Tank (mixed defenses)</option><option value="tankMixed">Tank (HP capped at Lv. 9)</option><option value="none">No runes</option></select></label><label>Accessory strategy<select data-preset-accessories><option value="auto">Match rune strategy</option><option value="damage">Damage</option><option value="hybrid">Hybrid</option><option value="tank">Tank</option><option value="none">No accessories</option></select></label><label>Awakening<select data-preset-stars><option value="">Tier default</option><option value="0">0★</option><option value="4">4★</option></select></label><label>Rune level<input type="number" data-preset-rune-level min="1" max="15" value="10"></label></div><div class="investmentButtons"><button type="button" class="ghost" data-invest-preset="utility">Lv. 1 utility</button><button type="button" class="ghost" data-invest-preset="low">Low</button><button type="button" class="ghost" data-invest-preset="mid">Mid</button><button type="button" class="ghost" data-invest-preset="high">High</button><button type="button" class="ghost" data-apply-rune-preset>Apply runes only</button></div><p class="fine">Low: Lv. 101 / 0% Potential · Mid: Lv. 200 / 50% · High: Lv. 200 / 90%. Actual limits follow rarity and Leader Level. Presets replace gear and progression; high always uses 4★. Accessory defaults: Low R Lv. 1, Mid Tier 10 Lv. 5, High max normal SR Lv. 10. Mid: memory and gear Lv. 100+ (SS); High: Lv. 150+ (SSS). Mid and High fully awaken linked memory. Utility includes baseline linked memory only.</p><p class="hint" data-preset-status role="status"></p></section>';
+ return '<section class="investmentPanel"><div class="investmentHeading"><strong>Investment presets</strong><span class="fine">Apply to this character only</span></div><div class="investmentOptions"><label>Rune strategy<select data-preset-runes><option value="damage">Maximum damage</option><option value="hybrid">Hybrid (damage + HP)</option><option value="tank">Tank (mixed defenses)</option><option value="tankMixed">Tank (HP capped at Lv. 9)</option><option value="none">No runes</option></select></label><label>Accessory strategy<select data-preset-accessories><option value="auto">Match rune strategy</option><option value="damage">Damage</option><option value="hybrid">Hybrid</option><option value="tank">Tank</option><option value="none">No accessories</option></select></label><label>Awakening<select data-preset-stars><option value="">Tier default</option><option value="0">0★</option><option value="4">4★</option></select></label><label>Rune level<input type="number" data-preset-rune-level min="1" max="15" value="10"></label></div><div class="investmentButtons"><button type="button" class="ghost" data-invest-preset="empty" title="Level 1 utility with baseline linked memory">Empty</button><button type="button" class="ghost" data-invest-preset="minimal" title="Former Low preset">Minimal</button><button type="button" class="ghost" data-invest-preset="low" title="Level 101, 4★ character and memory, 20% Potential">Low</button><button type="button" class="ghost" data-invest-preset="medium">Medium</button><button type="button" class="ghost" data-invest-preset="high">High</button><button type="button" class="ghost" data-invest-preset="max">Max</button><button type="button" class="ghost" data-apply-rune-preset>Apply runes only</button></div><p class="fine">Empty: Lv. 1 utility, baseline linked memory only. Minimal: Lv. 101, 0% Potential, Lv. 40 memory, R gear, rank 11. Low: Lv. 101, 20% Potential, 4★ character and memory, Lv. 100+ SS memory, Lv. 100 SR gear, rank 40. Medium: Lv. 200, 50% Potential, Lv. 100+ SS memory and gear. High: Lv. 200, 90% Potential, Lv. 150+ SSS memory and gear. Max: 100% Potential and maximum legal gear, rank, Resolve, Aura, runes and accessories. Minimal and Low have R Lv. 1 accessories and no Resolve, Aura or runes. Medium, High and Max fully awaken memory; Low, High and Max always use 4★ character. All presets respect rarity, Leader Level and selected strategies.</p><p class="hint" data-preset-status role="status"></p></section>';
 }
 function selection(button){const panel=button.closest('.investmentPanel');return {panel,accessories:panel.querySelector('[data-preset-accessories]').value,mode:panel.querySelector('[data-preset-runes]').value,level:Number(panel.querySelector('[data-preset-rune-level]').value),stars:panel.querySelector('[data-preset-stars]').value===''?null:Number(panel.querySelector('[data-preset-stars]').value)};}
 root.ParanoizeInvestmentPresets={apply,runes,recipe,markup,selection};
