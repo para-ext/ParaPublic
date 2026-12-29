@@ -41,6 +41,6 @@ for(const c of defs)for(const interval of [5,10,25]){
 }
 for(const interval of [5,10,25]){
  const id='MinamiSwim',leader=200,max=C.maxPotential(db,id,leader),p=A.potentialCurves(db,C,{id,leader,start:0,end:max},5,interval);
- assert.deepEqual(p.cap.map(x=>x.x),A.leaderSamples(interval));assert.equal(p.cap.at(-1).values['Potential cap'],max);
+ assert.deepEqual(p.cap.map(x=>x.x),[...new Set([...A.leaderSamples(interval),60,95,120])].sort((a,b)=>a-b));assert.equal(p.cap.at(-1).values['Potential cap'],max);
 }
 console.log('PASS:',tracks.size,'memory/equipment tracks,',rankChecks,'rank interval/range cases,',defs.length,'connection reward curves and potential cap samples',dir);

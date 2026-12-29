@@ -1,4 +1,4 @@
-# Paranoize Lab — Limited Testing / Public Alpha 10.7
+# Paranoize Lab — Limited Testing / Public Alpha 10.9
 
 **10.7 recommender patch:** Apply over Public Alpha 10 or later / DevLab v0.12.36 or later. Preserves existing saves and custom rules. See RECOMMENDER_INVESTMENT_GUIDE.md for scoring changes and tests.
 

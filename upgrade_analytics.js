@@ -94,21 +94,29 @@ function characterBreakdown(db,E,ctx,result,interval=5){
 }
 function potentialCurves(db,api,ctx,interval=5,leaderInterval=1){
  const max=api.maxPotential(db,ctx.id,ctx.leader);
- const tonics=['C','B','A'],label=t=>'Potential Tonic '+t;
- const efficiency=tonics.map(t=>({name:label(t),points:Array.from({length:201},(_,i)=>{
+ const tonics=['C','B','A'],label=t=>t==='S'?'S-tier training': 'Potential Tonic '+t;
+ const method=ctx.method||'mixed',policyTonics=method==='S'?['S']:['C','B','A'];
+ // Exact piecewise formula boundaries versus advice / useful yield reference points.
+ const marker=(x,kind='break',note='')=>({x,label:x+'%',kind,note});
+ const markers={
+ C:[marker(15,'break','Full-value ends'),marker(18),marker(20),marker(21,'guide','Recommended switch'),marker(27),marker(30,'guide','About 1 point'),marker(31),marker(35,'break','Last usable threshold')],
+ B:[marker(25,'break','Full-value ends'),marker(35),marker(43),marker(48,'guide','Balanced switch'),marker(50,'guide','Guide range'),marker(55,'guide','Hypercarry switch'),marker(60,'break','Low-yield plateau')],
+ A:[marker(60,'break','Full-value ends'),marker(65,'guide','Hypercarry target'),marker(68,'guide','Half value'),marker(70,'break','Low-yield plateau')]
+ };
+ const efficiency=tonics.map(t=>({name:label(t),markers:markers[t].map(m=>({...m,note:[m.note,'+'+api.potentialGain(Math.round(max*m.x/100),max,t)+' points at this threshold'].filter(Boolean).join(' · ')})),points:Array.from({length:201},(_,i)=>{
   const p=i/2,v=Math.min(max,Math.round(max*p/100));
   return {label:p+'%',x:p,values:{[label(t)]:api.potentialGain(v,max,t)}};
  })}));
- const cap=leaderSamples(leaderInterval).map(l=>({label:String(l),x:l,values:{'Potential cap':api.maxPotential(db,ctx.id,l)}}));
+ const cap=[...new Set([...leaderSamples(leaderInterval),60,95,120])].sort((a,b)=>a-b).map(l=>({label:String(l),x:l,values:{'Potential cap':api.maxPotential(db,ctx.id,l)}}));
  const buckets=new Map();let cur=ctx.start,attempts=0;
  while(cur<ctx.end){
-  const t=cur/max<.15?'C':cur/max<.25?'B':'A',gain=api.potentialGain(cur,max,t);
+  const t=api.potentialTonic(cur,max,method);if(!t)break;const gain=api.potentialGain(cur,max,t);
   if(gain<=0)break;
   const index=Math.min(Math.ceil(100/interval)-1,Math.floor(cur/max*100/interval));
-  if(!buckets.has(index))buckets.set(index,{label:Math.min((index+1)*interval,ctx.end/max*100).toFixed(1).replace(/\.0$/,'')+'%',values:Object.fromEntries(tonics.map(t=>[label(t),0]))});
+  if(!buckets.has(index))buckets.set(index,{label:Math.min((index+1)*interval,ctx.end/max*100).toFixed(1).replace(/\.0$/,'')+'%',values:Object.fromEntries(policyTonics.map(t=>[label(t),0]))});
   buckets.get(index).values[label(t)]++;attempts++;cur=Math.min(max,cur+gain);
  }
- return {efficiency,cap,policy:[...buckets.values()],max,attempts,achieved:cur};
+ return {efficiency,cap,capMarkers:[{x:60,label:'60',kind:'break',note:'Cap starts growing after level 60'},{x:95,label:'95',kind:'guide',note:'Begin raising main carry target'},{x:120,label:'120',kind:'guide',note:'Main carry target 50–60%'}],policy:[...buckets.values()],policyKeys:policyTonics.map(label),method,max,attempts,achieved:cur};
 }
 
 // Combine denomination-equivalent keystones for legible charts, preserving the exact

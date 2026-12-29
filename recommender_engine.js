@@ -975,7 +975,11 @@ function teamScore(state,catalog,cache={},comparison=null){
  const result=plan.result;
  return {...result,entryPlan:plan.entryPlan,awakeningPlan:plan.awakeningPlan};
 }
-function scoreCandidate(id,state,catalog,prepared){
+// Explanation evidence is deliberately separate from the scored contributions.
+ // Preserve even zero-point or already-covered goals so a swap cannot hide losses.
+ function explanationCoverage(rows){return rows.map(o=>({id:o.id,name:o.name,active:o.active,amount:o.amount,target:o.target,unit:o.unit||o.metric,policy:o.policy,points:o.points,weight:o.weight,strength:o.strength,roleFactor:o.roleFactor}));}
+ function explanationComparison(before,after){return {before:explanationCoverage(before.coverage),after:explanationCoverage(after.coverage),beforeAxis:before.axis,afterAxis:after.axis};}
+ function scoreCandidate(id,state,catalog,prepared){
  const allies=state.squad.filter(x=>x&&x!==id),ids=[...allies,id];
  const cache=prepared?.cache||entryCache(),before=prepared?.allocation||allocationPlan(state,catalog,allies,cache);
  const current=before.state,fixed=prepared?.frame||frameFor(current,catalog,allies,cache.tags,cache.quality);
@@ -1011,6 +1015,13 @@ function scoreCandidate(id,state,catalog,prepared){
   const post=teamScoreRaw({...projected,squad:ids},catalog,cache,fixed);
   if(post.conflictMembers.some(x=>!baseline.conflictMembers.includes(x)))result.incompatible=true;
  }
+ // Measure delivered coverage under the selected awakening and entry plan,
+ // against the original priorities. Do not use these measurements to rank.
+ const expanded={...projected,squad:ids};
+ const evidenceFrame=holdFrame(frameFor(expanded,catalog,ids,cache.tags,cache.quality),fixed);
+ evidenceFrame.independentCache=cache.independent;
+ evidenceFrame.comparison=swapReference(baseline);evidenceFrame.rolePressure=evidenceFrame.comparison.rolePressure;
+ result.explanation=explanationComparison(baseline,{coverage:coverageRows(expanded,catalog,evidenceFrame),axis:fixed.axis});
  return result;
 }
 // Compare full-team capability under the original squad's role prices and
@@ -1035,7 +1046,7 @@ function compareSwap(before,after,outgoing,incoming){
  }
  collect(before,'before');collect(after,'after');
  const ruleChanges=[...byRule.values()].map(r=>({...r,delta:r.after-r.before})).filter(r=>Math.abs(r.delta)>SWAP_EPSILON).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||a.id.localeCompare(b.id));
- return {components,lost,gained,retained,oldLinks,newLinks,ruleChanges};
+ return {components,lost,gained,retained,oldLinks,newLinks,ruleChanges,explanation:explanationComparison(before,after)};
 }
 function rankSwaps(catalog,state,filter={}){
  const empty={rows:[],baseline:null,evaluated:0,poolSize:0,slots:0,blockedPositive:0,valid:true};

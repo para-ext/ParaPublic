@@ -69,11 +69,24 @@ function potentialGain(current,max,tonic){
  default:throw Error('Unknown training method')
  }
 }
+// Strategy thresholds are expressed as proportions of the current leader-level cap.
+const potentialPolicies={
+ mixed:{name:'Full-value-first',description:'Green below 15%, Blue below 25%, then Red.',switches:[[.15,'C'],[.25,'B'],[1,'A']]},
+ balanced:{name:'Balanced — main carry',description:'Green to 21%, Blue to 48% (midpoint of the 45–50% guide range), then Red. Recommended target: 60%.',switches:[[.21,'C'],[.48,'B'],[1,'A']]},
+ secondary:{name:'Balanced — secondary',description:'Green to 21%, Blue to 25%; no Red. Hold at 15% if resources are scarce. Stops at 25%.',switches:[[.21,'C'],[.25,'B']]},
+ hypercarry:{name:'Hypercarry',description:'Green to 21%, Blue to 55%, then Red. Recommended target: 65–70%.',switches:[[.21,'C'],[.55,'B'],[1,'A']]},
+ blueSaver:{name:'Hypercarry — conserve Red',description:'Green to 21%, Blue to 60%, then Red. Higher Blue usage when Red is scarce.',switches:[[.21,'C'],[.60,'B'],[1,'A']]}
+};
+function potentialTonic(current,max,method='mixed'){
+ if(['C','B','A','S'].includes(method))return method;
+ if(!Object.hasOwn(potentialPolicies,method))throw Error('Invalid training method');
+ return potentialPolicies[method].switches.find(([threshold])=>current/max<threshold)?.[1]||null;
+}
 function potential(db,data,id,leader,start,end,method='mixed'){
- const max=maxPotential(db,id,leader);range(start,end,max,0);if(!['mixed','C','B','A','S'].includes(method))throw Error('Invalid training method');
+ const max=maxPotential(db,id,leader);range(start,end,max,0);potentialTonic(start,max,method);
  const r=result();let cur=start,group=null,attempts=0;const analyticsSteps=[]; let bucket=null; const interval=Math.max(1,Math.ceil((end-start)/60));
  function flush(){if(group){push(r,group.tonic+' training · '+group.from.toLocaleString('en-US')+' → '+cur.toLocaleString('en-US')+' ('+group.count.toLocaleString('en-US')+' attempts)',group.cost);group=null}}
- while(cur<end){let t=method;if(t==='mixed')t=cur/max<0.15?'C':cur/max<0.25?'B':'A';
+ while(cur<end){const t=potentialTonic(cur,max,method);if(!t)break;
   const n=potentialGain(cur,max,t);if(n<=0)break;
   if(!group||group.tonic!==t){flush();group={tonic:t,from:cur,count:0,cost:{}}}
   group.count++;attempts++;for(const [k,v] of Object.entries(data.potentialTrainingCosts[t]))add(group.cost,k,v);
@@ -85,8 +98,8 @@ function potential(db,data,id,leader,start,end,method='mixed'){
  if(bucket){bucket.label=bucket.from.toLocaleString('en-US')+' → '+cur.toLocaleString('en-US');analyticsSteps.push(bucket);}
  flush();r.analyticsSteps=analyticsSteps;r.potential={maximum:max,start,target:end,achieved:cur,attempts,method,leader,complete:cur>=end};
  r.estimatedResources=Object.keys(r.totals);r.notes.push('Potential gains diminish with current Potential / maximum Potential. Costs simulate one attempt at a time; batch rounding and final cap are not independently verified. Totals use whole attempts, so the achieved value can exceed the target.');
- if(method==='mixed')r.notes.push('Mixed plan uses C below 15%, B below 25%, then A. It is a simple full-value-first policy, not an inventory optimizer.');
- if(cur<end)r.notes.push('This tonic cannot reach the selected target. Only the reachable portion is included.');
+ if(Object.hasOwn(potentialPolicies,method))r.notes.push(potentialPolicies[method].name+': '+potentialPolicies[method].description+' This is a fixed switching policy for one character, not an inventory optimizer.');
+ if(cur<end)r.notes.push('This training method cannot reach the selected target. Only the reachable portion is included.');
  return r;
 }
 function spirit(db,data,id,start,end){const def=db.Spirit[id],preset=db.BattleStatPresets.SpiritItemPresets[def?.Rarity],track=data.spiritXp['spirit'+preset?.LevelTrack];if(!track)throw Error('No accessory XP track.');range(start,end,track.length);const r=result();for(let l=start+1;l<=end;l++)push(r,'Lv '+(l-1)+' → '+l,{AccessoryXP:track[l-1]-track[l-2]});r.notes.push('Level 1 fodder yields are recovered. Trained fodder and overflow handling remain unverified.');return r;}
@@ -106,5 +119,5 @@ function connection(db,definition,owned={}){const r=result();if(!definition?.mem
  r.notes.push('Connection activation requires five copies per listed card (original plus four awakenings). Enter your existing copies, including those already consumed in awakening. No extra currency is charged.');
  return r;
 }
-return {character,equipment,spirit,limitBreak,enhancement,rune,fusionPlan,awakening,maxPotential,potentialGain,potential,connection};
+return {character,equipment,spirit,limitBreak,enhancement,rune,fusionPlan,awakening,maxPotential,potentialGain,potentialTonic,potentialPolicies,potential,connection};
 });
